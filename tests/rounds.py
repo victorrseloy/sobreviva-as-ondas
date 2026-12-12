@@ -21,6 +21,7 @@ window.step=(n=1)=>{
 };
 window.paint=()=>{
     Art.draw=draw;
+    window.dispatchEvent(new Event('resize'));
     frame(now+=1);
     Art.draw=()=>{};
 };

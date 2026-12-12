@@ -42,6 +42,7 @@
     <button id="pause" class="circle" aria-label="Pausar"><svg><use href="#pause-icon"/></svg></button>
     <div id="markers"></div>
     <div id="notice"></div>
+    <div id="inputs" class="pill" hidden></div>
     <div id="hurt"></div>
   </div>
 
@@ -121,12 +122,12 @@
         </tbody>
       </table>
       <p><b>Em dupla</b>, fique perto de quem caiu por 1,5 s sem tomar dano para reviver. Com um controle, J1 usa teclado e mouse e J2 usa o controle. Sem controle, J2 usa as setas e Shift direito.</p>
-      <p>Aperte um botão em cada controle para conectá-lo.</p>
+      <p>Use o direcional e X para navegar e confirmar. Pressione um botão em cada controle para conectá-lo.</p>
       <button id="close" class="action">Voltar</button>
     </div>
   </section>
   <aside>
-    <div class="pill" id="device-pill" role="status"><svg><use href="#pad"/></svg><span id="devices"></span><i></i></div>
+    <div class="pill" id="device-pill" role="status" title="Pressione um botão em cada controle para conectar"><svg><use href="#pad"/></svg><span id="devices"></span><i></i></div>
     <button class="circle" id="sound" aria-label="Som">
       <svg viewBox="0 0 28 28"><path d="M3 9h5l7-6v22l-7-6H3Z"/>
         <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
