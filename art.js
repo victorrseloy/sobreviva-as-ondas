@@ -1,80 +1,138 @@
 'use strict';
 const Art = (() => {
-  const T = THREE;
-  const renderer = new T.WebGLRenderer({canvas: document.querySelector('#game'), antialias:true});
-  const scene = new T.Scene();
-  scene.background = new T.Color(0x16b8c5);
-  const camera = new T.OrthographicCamera(-18,18,11,-11,.1,140);
+  const T=THREE;
+  const renderer=new T.WebGLRenderer({canvas:document.querySelector('#game'),antialias:true,alpha:true});
+  const gl=renderer.getContext();
+  const info=gl.getExtension('WEBGL_debug_renderer_info');
+  const software=info&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  const backdrop=document.createElement('canvas');
+  renderer.domElement.before(backdrop);
+  let cached='', resolution;
+  const intro=Island.cover();
+  const scene=new T.Scene();
+  const scenery=new T.Group();
+  scene.add(scenery);
+  scenery.add(Island.beach(false));
+  const camera=new T.OrthographicCamera(-18,18,11,-11,.1,140);
   camera.position.set(0,35,23);
   camera.lookAt(0,0,0);
   camera.updateMatrixWorld();
-  const sun = new T.DirectionalLight(0xffefcd,2.05);
-  sun.position.set(-7,12,4);
-  scene.add(sun,new T.HemisphereLight(0xfffaff,0x9393d2,2));
   function resize(){
-    renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+    cached='';
+    resolution=Math.min(2,devicePixelRatio,2100/innerWidth);
+    renderer.setPixelRatio(resolution);
     renderer.setSize(innerWidth,innerHeight,false);
-    const aspect = innerWidth/innerHeight, h = Math.max(21,36/aspect);
-    camera.top = h/2; camera.bottom = -h/2;
-    camera.right = aspect*h/2; camera.left = -camera.right;
+    const aspect=innerWidth/innerHeight, h=Math.max(21,36/aspect);
+    camera.top=h/2; camera.bottom=-h/2;
+    camera.right=aspect*h/2; camera.left=-camera.right;
     camera.updateProjectionMatrix();
+    intro.resize(aspect);
   }
   window.addEventListener('resize',resize);
   resize();
-  const boxGeo = new T.BoxGeometry();
-  const ballGeo = new T.SphereGeometry(.5,12,8);
-  const diskGeo = new T.CylinderGeometry(.5,.5,1,24);
-  const materials = new Map();
-  function shape(group,geo,color,x,y,z,w,h,d){
-    if(!materials.has(color)) materials.set(color,new T.MeshLambertMaterial({color}));
-    const m = new T.Mesh(geo,materials.get(color));
-    m.position.set(x,y,z);
-    m.scale.set(w,h,d);
-    group.add(m);
-    return m;
-  }
-  const ball = (p,...v)=>shape(p,ballGeo,...v);
-  const box = (p,...v)=>shape(p,boxGeo,...v);
-  const disk = (p,...v)=>shape(p,diskGeo,...v);
-  disk(scene,0x8bf6dd,0,-.8,0,58,.12,36);
-  box(scene,0xfcc576,0,-.32,0,32,.64,20);
-  for(let i=0;i<75;i++){
-    const s = .08+Math.random()*.22;
-    disk(scene,0xeeb46b,Math.random()*31-15.5,0,Math.random()*19-9.5,s,.025,s*.6);
-  }
-  for(const x of [-1,1]) for(const z of [-1,1]){
-    ball(scene,0x665268,x*16,-.35,z*10,3,2,2);
-    ball(scene,0x896a72,x*14,-.5,z*10,2,1.6,2);
-  }
-  function model(kind,id){
-    const g = new T.Group();
-    if(kind==='player'){
-      const c = id===0 ? 0xffb200:0x00d9ff;
-      disk(g,id===0?0xff7c00:0x107fff,0,.03,0,1.48,.06,1.48);
-      ball(g,0x142649,0,.57,0,.88,1,.76);
-      ball(g,c,0,1.18,0,1.16,1.12,1.08);
-      ball(g,0x0d2754,0,1.22,.3,1,.78,.74);
-      ball(g,0x99ecff,.18,1.42,.58,.32,.12,.19);
-      box(g,c,-.32,.81,.82,.4,.39,1.22);
-      box(g,0x173955,-.32,.81,1.32,.44,.46,.32);
-    }else if(kind==='crab'){
-      ball(g,0xf23a39,0,.45,0,1.22,.88,1.04);
-      for(const s of [-1,1]){
-        ball(g,0xe52837,s*.58,.35,.36,.45,.48,.56);
-        ball(g,0xffffff,s*.24,.78,.3,.33,.41,.32);
-        ball(g,0x201636,s*.24,.78,.43,.17,.24,.14);
-        for(let i=-1;i<=1;i++) ball(g,0xb02430,s*.53,.14,i*.29,.47,.26,.23);
-      }
-    }else{
-      ball(g,id===0?0xff8a00:0x008aff,0,.72,0,.38,.38,.8);
+  function decorate(){
+    const {group,bake,ball}=Toys;
+    const {palm,bush,rock,star,buoy,shade,dice}=Island;
+    const r=dice(451);
+    const p=group();
+    for(let i=0;i<180;i++){
+      const s=.032+r()**3*.102;
+      ball(p,i%4?0xf0b570:0xfff0ac,r()*31-15.5,.008,r()*19-9.5,s,.23*s,.86*s);
     }
-    scene.add(g);
+    for(const a of [-1,1]) for(const b of [-1,1]){
+      const x=a*15.65,z=b*9.59;
+      const tree=group(p,x,0,z);
+      tree.rotation.y=.53*b;
+      tree.scale.setScalar(b===-1?1.13:.8);
+      palm(tree,1.1*a);
+      shade(scenery,x,z,2.1,1.63);
+      for(let j=0;j<7;j++){
+        rock(p,x+a*(r()*2.5-1.23),z+b*(r()*1.7-.85),r()*.69+.26,[0x866779,0xc38978,0x765d72][j%3]);
+      }
+      bush(p,x-a*.29,z-.05,1.27);
+      bush(p,x-a*1.35,z+.28,.82);
+      star(p,x-a*2.7,.095,z-b*.35,.46);
+    }
+    for(let i=0;i<12;i++){
+      const a=i%2?1:-1,z=-7.55+r()*15;
+      rock(p,a*(16.46+r()*.9),z,.28+r()*.45,0x916a67);
+      if(i%4===0) bush(p,a*16.36,z,.57);
+    }
+    buoy(p,10.43,.17,10.34,.66);
+    buoy(p,-16.38,.22,-4.32,.68);
+    star(p,15.3,.09,4,.43);
+    star(p,-10.9,.05,9,.36);
+    scenery.add(bake(p));
+  }
+  decorate();
+  const basic=new Map();
+  function plain(color){
+    if(!basic.has(color)) basic.set(color,new T.MeshBasicMaterial({color}));
+    return basic.get(color);
+  }
+  const orb=new T.SphereGeometry(1,10,7);
+  const band=new T.RingGeometry(.78,.89,40);
+  function model(kind,id){
+    const g=Toys.group(scene);
+    const body=Toys.group(g);
+    g.userData.body=body;
+    if(kind==='player'){
+      const m=Toys.duck(id); m.scale.setScalar(.485);body.add(m);
+      Island.shade(g,0,.12,1,.84);
+      const disc=new T.Mesh(band,plain(id===0?0xff6500:0x009dff));
+      disc.rotation.x=-Math.PI/2;
+      disc.position.y=.038;g.add(disc);
+    }else if(kind==='crab'){
+      const m=Toys.crab(id);m.scale.setScalar(.508);
+      body.add(m);
+      Island.shade(g,.09,0,1.05,.68);
+    }else{
+      const m=new T.Mesh(orb,plain(id===0?0xff6a00:0x006aff));
+      body.add(m);
+      m.scale.set(.205,.205,.41);m.position.y=.65;
+      const glow=new T.Mesh(orb,plain(0xfffcab));
+      glow.position.set(-.03,.76,.07);glow.scale.set(.125,.13,.31);
+      body.add(glow);
+    }
     return g;
   }
-  const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0,1,0),-.72);
+  const ray=new T.Raycaster(), plane=new T.Plane(new T.Vector3(0,1,0),-.65);
   function aim(x,y){
     ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
-  return {model,aim,draw(){renderer.render(scene,camera)}};
+  function freezeBackground(menu,t){
+    const key=menu?'intro':'arena';
+    if(cached===key) return;
+    cached=key;
+    renderer.setPixelRatio(resolution);
+    scenery.visible=true;
+    if(menu){
+      intro.animate(t);
+      renderer.render(intro.scene,intro.cam);
+    }else{
+      const moving=scene.children.filter(g=>g!==scenery&&g.visible);
+      moving.forEach(g=>g.visible=false);
+      renderer.render(scene,camera);
+      moving.forEach(g=>g.visible=true);
+    }
+    const canvas=renderer.domElement;
+    backdrop.width=canvas.width;backdrop.height=canvas.height;
+    backdrop.getContext('2d').drawImage(canvas,0,0);
+    renderer.setPixelRatio(Math.min(resolution,1080/innerWidth));
+    renderer.setClearColor(0,0);
+    canvas.style.visibility=menu?'hidden':'visible';
+    renderer.clear();
+    scenery.visible=false;
+  }
+  function draw(menu,t){
+    Island.clock.value=t;
+    if(software){
+      freezeBackground(menu,t);
+      if(menu) return;
+    }
+    if(menu){intro.animate(t);renderer.render(intro.scene,intro.cam);}
+    else renderer.render(scene,camera);
+  }
+  return {model,aim,draw};
 })();

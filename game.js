@@ -15,16 +15,18 @@
   }
   function screen(value){
     mode=value;
+    document.body.dataset.mode=mode;
     $('menu').hidden=mode!=='menu';
-    $('hud').hidden=mode==='menu';
+    $('guide').hidden=mode!=='help';
+    $('hud').hidden=mode==='menu'||mode==='help';
     $('panel').hidden=!['paused','over'].includes(mode);
-    $('best').textContent='Recorde  '+best;
+    $('best').textContent=best.toLocaleString('pt-BR');
     if(!$('panel').hidden){
       $('heading').textContent=mode==='over'?'Fim de jogo':'Pausa';
       $('result').textContent='Onda '+wave+'  ·  '+score+' pontos';
       $('again').textContent=mode==='over'?'Jogar de novo':'Continuar';
     }
-    buttons=mode==='menu'?[$('solo'),$('duo')]:[$('again'),$('home')];
+    buttons=mode==='menu'?[$('solo'),$('duo'),$('how')]:mode==='help'?[$('close')]:[$('again'),$('home')];
     select(0);
     mouse.held=false;
   }
@@ -58,13 +60,25 @@
   $('solo').onclick=()=>start(1);
   $('duo').onclick=()=>start(2);
   $('home').onclick=home;
+  $('pause').onclick=pause;
+  $('how').onclick=()=>screen('help');
+  $('close').onclick=home;
+  $('expand').onclick=async()=>{
+    try{
+      if(document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    }catch{}
+  };
+  if(!document.fullscreenEnabled) $('expand').hidden=true;
   $('again').onclick=()=>mode==='paused'?pause():start(count);
   for(const button of document.querySelectorAll('button')){
     button.onpointermove=()=>{if(buttons.includes(button)) select(buttons.indexOf(button));};
   }
   function action(code){
     if(mode!=='playing'){
-      if(['ArrowDown','KeyS','ArrowUp','KeyW'].includes(code)) select(1-selected);
+      if(['ArrowDown','KeyS'].includes(code)) select(selected+1);
+      if(['ArrowUp','KeyW'].includes(code)) select(selected-1);
+      if(code==='Escape' && mode==='help') home();
       if(code==='Enter'||code==='Space') buttons[selected].click();
       if(code==='Escape' && mode==='paused') pause();
     }else if(code==='Escape'||code==='KeyP') pause();
@@ -87,8 +101,11 @@
     const connected=Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false).slice(0,2);
     if(pads.some(p=>!connected.some(c=>c.index===p.index))&&mode==='playing') pause();
     pads=connected;
-    const label=pads.length?pads.length===1?'1 controle conectado':'2 controles conectados':'Teclado e mouse';
-    if($('devices').textContent!==label) $('devices').textContent=label;
+    const label=pads.length?pads.length===1?'1 controle conectado':'2 controles conectados':'Sem controles';
+    if($('devices').textContent!==label){
+      $('devices').textContent=label;
+      document.body.dataset.pads=pads.length;
+    }
     const down = new Set();
     for(const p of pads){
       if(pressed(p,12)||p.axes[1]<-.6) down.add('ArrowUp');
@@ -227,7 +244,8 @@
         $('p'+(i+1)).textContent=p?'J'+(i+1)+'  '+(p.hp?p.hp+' PV':'Reviver '+Math.floor(100*p.revive/1.5)+'%'):'';
       }
     }
-    Art.draw();
+    const menu=mode==='menu'||mode==='help';
+    Art.draw(menu,menu?performance.now()*.001:elapsed);
   }
   window.gameState=()=>({mode,count,wave,score,fired,elapsed,pads:pads.length,enemies:enemies.length,
     players:players.map(({x,z,hp,dx,dz})=>({x,z,hp,dx,dz}))});

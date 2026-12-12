@@ -1,18 +1,83 @@
 @font-face{font-family:Lilita;src:url(assets/lilita.woff2)}
 @font-face{font-family:Nunito;src:url(assets/nunito.woff2);font-weight:200 1000}
 @font-face{font-family:Lucky;src:url(assets/lucky.woff2)}
+:root{
+  --ink:#092850;
+  --dark:#06274d;
+  --yellow:#ffdb27;
+  --u:min(1vw,1.66vh);
+  --pad:3.3vmin;
+  --edge:max(2px,calc(var(--u)*.36));
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;overflow:hidden;background:#00afcd;color:white;font:900 clamp(14px,2.4vmin,26px) Nunito,sans-serif;user-select:none}
-canvas{position:absolute;width:100%;height:100%;display:block}
-main,section{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#00254e66}
-h1,h2{font:normal 12vmin/.96 Lucky;transform:rotate(-4deg);margin:0;paint-order:stroke;-webkit-text-stroke:1vmin #0a2843;text-shadow:0 1vmin #0a2843}
-h1 b{color:#ffd321;font-weight:400}
-p{margin:1em 0 .3em;text-shadow:0 2px 3px #063653}
-button{color:#092a4a;cursor:pointer;min-width:40vmin;padding:1.4vmin;background:white;border:.5vmin solid #092a4a;border-radius:2vmin;box-shadow:0 .6vmin #092a4a;font:normal 4vmin Lilita;margin:1.5vmin}
-.selected{background:#ffcf24;transform:scale(1.05)}
-#devices,#hud{position:absolute;background:#06233ada;padding:.4em 1em;border-radius:1em}
-#devices{right:1em;bottom:1em;font-size:.8em}
-#hud{top:1em;left:4%;right:4%;display:flex;justify-content:space-between}
+body{margin:0;overflow:hidden;background:#00afcd;color:white;font:900 calc(var(--u)*1.6) Nunito,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+svg{fill:currentColor;display:block;width:1.35em;height:1.35em;flex:none}
+.defs{position:absolute;width:0;height:0}
+main,section{position:absolute;inset:0;display:flex;align-items:center;text-align:center}
+button{color:inherit;font:inherit;cursor:pointer;appearance:none;border:0;display:flex;justify-content:center;align-items:center;padding:0;outline:none}
+button:focus-visible{outline:.16em solid white;outline-offset:.24em}
+button:active{scale:.95}
+.choices{
+  width:calc(var(--u)*48);position:absolute;left:26.3%;top:48.6%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.55)
+}
+h1{font-family:Lucky,sans-serif;font-weight:400;margin:0 0 calc(var(--u)*.9);width:100%;transform:rotate(-5deg);filter:drop-shadow(0 .31em 0 #00568545)}
+h1 svg{width:100%;height:auto;overflow:visible}
+.action{
+  background:linear-gradient(#fff 25%,#e0f6ff);
+  border:var(--edge) solid var(--ink);
+  box-shadow:inset 0 .14em 0 #ffffffa6,inset 0 -.19em 0 #b1dbec,0 .17em 0 var(--ink),0 .32em .06em #07538235;
+  border-radius:.69em;
+  font:400 calc(var(--u)*2.45)/1 Lilita,sans-serif;
+  color:var(--ink);text-transform:uppercase;
+  white-space:nowrap;width:calc(var(--u)*28.3);height:calc(var(--u)*5.85);
+  transition:transform .16s ease;
+}
+.choices .action{justify-content:flex-start;padding:0 .88em 0 .75em;gap:.45em}
+.action svg{width:1.24em;height:1.1em}
+.action .arrow{margin-left:auto;width:.6em;height:.74em}
+.action.selected{
+  transform:scale(1.055);
+  background:linear-gradient(#ffeb58,#ffce0b 82%);
+  box-shadow:inset 0 .14em 0 #fff79c,inset 0 -.21em 0 #f99a0c,0 .17em 0 var(--ink),0 .32em .06em #07538235;
+}
+.pill, .circle{display:flex;gap:.6em;align-items:center;justify-content:center;border-radius:4em;background:#092d54f5;min-height:2.55em;padding:.35em 1em;color:white;font:900 calc(var(--u)*1.42) Nunito;box-shadow:0 .17em 0 #03204045}
+#how{margin-top:calc(var(--u)*.6);padding:.43em 1.25em .43em .89em;font-size:calc(var(--u)*1.55)}
+#how span{display:inline-grid;place-items:center;line-height:1;border:2px solid currentColor;width:1.25em;height:1.25em;border-radius:50%}
+#how.selected,.circle:hover{color:var(--yellow);transform:scale(1.04)}
+#how.selected{outline:.16em solid var(--yellow)}
+#record,aside{position:absolute;top:var(--pad)}
+#record{left:var(--pad)}
+#record svg,#record strong{color:var(--yellow)}
+#record strong{font:400 1.35em Lilita}
+aside{right:var(--pad);display:flex;align-items:center;gap:calc(var(--u)*.88)}
+.circle{padding:0;width:2.55em;height:2.55em}
+#device-pill i{width:.53em;height:.53em;border-radius:100%;background:#57fb93}
+[data-pads="0"] #device-pill i{background:#96b9d1}
+[data-mode="playing"] aside{display:none}
+footer{position:absolute;bottom:0;background:#09294e;width:100%;padding:0 4%;display:flex;align-items:center;justify-content:center;height:9.2vh;box-shadow:0 -.22em #fff5}
+footer>div{display:flex;justify-content:space-between;align-items:center;gap:calc(var(--u)*4.1);font-size:calc(var(--u)*1.48)}
+footer span{display:flex;align-items:center;gap:.59em;white-space:nowrap}
+footer>div svg{height:1.6em}
+kbd{font:400 .9em Lilita;letter-spacing:.025em;line-height:1;color:var(--ink);background:#effaff;border-radius:.32em;padding:.36em .55em;box-shadow:0 .18em #89afcd;text-transform:uppercase;margin-bottom:.12em}
+.stick{display:grid;place-items:center;border-radius:50%;height:1.71em;width:1.71em}
+[data-pads="0"] .pad-hints, body:not([data-pads="0"]) .keyboard-hints{display:none}
+section{background:#03183894;justify-content:center}
+.dialog{background:linear-gradient(150deg,#123b66,#072344);padding:calc(var(--u)*2.45) calc(var(--u)*3.2);border:.22em solid #ffffffdd;border-radius:1.6em;box-shadow:0 .45em 0 #0216339c;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.57)}
+h2{font:400 calc(var(--u)*4.8)/1 Lucky;margin:.17em 0 0;color:var(--yellow);text-shadow:0 .07em #ab4512}
+p{margin:0;line-height:1.36}
+.dialog p{max-width:38em}
+#guide .dialog{font-size:calc(var(--u)*1.38);gap:1em}
+table{width:100%;border-collapse:collapse;font-weight:800}
+th,td{padding:.37em .6em;border-bottom:1px solid #fff3}
+th{text-align:left;color:#82eaff}
+thead th{text-align:center;color:#ffdf62}
+#hud{position:absolute;background:#06233ada;top:1em;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center;padding:.3em 1em;border-radius:1em}
 .life{min-width:18%;color:#ffe752}
 #p2{color:#80faff}
+@media (max-aspect-ratio: 5/4){
+  .choices{left:26%;top:46%}
+  footer{height:8vh}
+}

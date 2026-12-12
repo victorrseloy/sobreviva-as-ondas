@@ -3,34 +3,116 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#09345a">
+  <meta name="theme-color" content="#092c54">
   <title>Sobreviva às Ondas</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-mode="menu" data-pads="0">
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="pad" viewBox="0 0 32 26">
+      <path d="M10 5C5 4 4 6 2 17c-1 7 3 8 7 3l2-2h10l2 2c4 5 8 4 7-3C28 6 27 4 22 5c-4 1-8 1-12 0Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M7 12h6m-3-3v6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="23.6" cy="10.6" r="1.7"/><circle cx="20" cy="14" r="1.7"/>
+    </symbol>
+    <symbol id="trophy" viewBox="0 0 28 28">
+      <path d="M4 3H1v5c0 5 3 8 9 9l2 1v3H9l-2 2v2h14v-2l-2-2h-3v-3l2-1c6-1 9-4 9-9V3h-5V1H6v2ZM6 6c0 3 .3 5 1.4 7C5 12 4 10 4 6Zm16 0h2c0 4-1 6-3.4 7A17 17 0 0 0 22 6"/>
+      <path d="m14 4 1.6 3.2 3.4.4-2.5 2.4.5 3.4-3-1.6-3 1.6.5-3.4L9 7.6l3.4-.4Z" fill="#ed8615"/>
+    </symbol>
+    <symbol id="user" viewBox="0 0 32 32"><circle cx="16" cy="9.5" r="7.5"/><path d="M3 27c0-6 7-9 13-9s13 3 13 9q0 3-3 3H6q-3 0-3-3"/></symbol>
+    <symbol id="users" viewBox="0 0 40 32"><path d="M21 5a7 7 0 1 1 4 12q-1 0-3-.5 4-6-1-11.5m4 14q12-1 14 7 0 3-2 3h-8q.6-6-4-10"/><circle cx="14" cy="9.5" r="7.5"/><path d="M1 27c0-6 7-9 13-9s13 3 13 9q0 3-3 3H4q-3 0-3-3"/></symbol>
+    <symbol id="arrow" viewBox="0 0 22 26"><path d="M3 3q0-3 3-1l14 9q3 2 0 4L6 24q-3 2-3-1Z"/></symbol>
+    <symbol id="fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M9 20H4v-5m16 0v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="mouse" viewBox="0 0 26 32"><rect x="3" y="2" width="20" height="28" rx="10" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M13 3v10H4C4 7 6 3 13 3Z"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  </svg>
   <canvas id="game"></canvas>
+
   <div id="hud" hidden>
     <div id="p1" class="life"></div>
     <div><span id="wave"></span> &nbsp; <span id="score"></span></div>
     <div id="p2" class="life"></div>
+    <button id="pause" class="circle" aria-label="Pausar"><svg><use href="#pause-icon"/></svg></button>
   </div>
+
   <main id="menu">
-    <h1>Sobreviva<br><b>às ondas</b></h1>
-    <p id="best"></p>
-    <button id="solo">1 jogador</button>
-    <button id="duo">2 jogadores</button>
-    <p>Esquerdo move · Direito mira e atira<br>R2 atira · Options pausa</p>
-    <p>WASD move · Mouse mira e atira · Esc pausa</p>
+    <div id="record" class="pill"><svg><use href="#trophy"/></svg> Recorde <strong id="best">0</strong></div>
+    <div class="choices">
+      <h1 aria-label="Sobreviva às Ondas">
+        <svg viewBox="0 0 680 300" role="img" aria-label="Sobreviva às Ondas">
+          <defs>
+            <linearGradient id="cream" x2="0" y2="100%"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#cef5ff"/></linearGradient>
+            <linearGradient id="mango" x2="0" y2="100%"><stop offset="0" stop-color="#fff779"/><stop offset=".36" stop-color="#ffe836"/><stop offset="1" stop-color="#ffac0b"/></linearGradient>
+            <text id="line1" x="340" y="134" textLength="568" lengthAdjust="spacingAndGlyphs" letter-spacing="1.6" font-size="121">SOBREVIVA</text>
+            <text id="line2" x="340" y="258" textLength="581" lengthAdjust="spacingAndGlyphs" letter-spacing="1.6" font-size="137">ÀS ONDAS</text>
+          </defs>
+          <g stroke="#092850" stroke-width="10" fill="#4ef3ff" stroke-linejoin="round">
+            <path d="M63 150C-4 137 6 71 42 100Q60 119 63 150ZM53 163C-3 188 3 138 29 149Z"/>
+            <path d="M620 159Q625 112 647 98C677 81 680 136 620 159ZM628 172C682 130 679 197 628 172Z"/>
+          </g>
+          <g stroke-linejoin="round" text-anchor="middle" stroke="#092850" stroke-width="25" fill="#092850">
+            <use href="#line1" y="14"/><use href="#line1"/>
+            <use href="#line2" y="14"/><use href="#line2"/>
+          </g>
+          <g text-anchor="middle">
+            <use href="#line1" y="7" fill="#5bb7de"/><use href="#line1" fill="url(#cream)"/>
+            <use href="#line2" y="7" fill="#e46513"/><use href="#line2" fill="url(#mango)"/>
+          </g>
+        </svg>
+      </h1>
+      <button id="solo" class="action"><svg><use href="#user"/></svg>1 Jogador<svg class="arrow"><use href="#arrow"/></svg></button>
+      <button id="duo" class="action"><svg><use href="#users"/></svg>2 Jogadores<svg class="arrow"><use href="#arrow"/></svg></button>
+      <button id="how" class="pill"><span>?</span> Como jogar</button>
+    </div>
+    <footer>
+      <div class="keyboard-hints">
+        <span><kbd>WASD</kbd> Mover</span>
+        <span><svg><use href="#mouse"/></svg> Mirar e atirar</span>
+        <span><kbd>Espaço</kbd> Tiro automático</span>
+        <span><kbd>Esc</kbd> Pausar</span>
+      </div>
+      <div class="pad-hints">
+        <span><kbd class="stick">L</kbd> Mover</span>
+        <span><kbd class="stick">R</kbd> Mirar e atirar</span>
+        <span><kbd>R2</kbd> Tiro automático</span>
+        <span><kbd>Options</kbd> Pausar</span>
+      </div>
+    </footer>
   </main>
   <section id="panel" hidden>
-    <h2 id="heading"></h2>
-    <p id="result"></p>
-    <button id="again"></button>
-    <button id="home">Menu inicial</button>
+    <div class="dialog">
+      <h2 id="heading"></h2>
+      <p id="result"></p>
+      <button id="again" class="action"></button>
+      <button id="home" class="action">Menu inicial</button>
+    </div>
   </section>
-  <aside id="devices"></aside>
+  <section id="guide" hidden>
+    <div class="dialog">
+      <h2>Como jogar</h2>
+      <p>Derrote os caranguejos e sobreviva ao maior número de ondas que puder.</p>
+      <table>
+        <thead><tr><th></th><th>DualSense</th><th>Teclado e mouse</th></tr></thead>
+        <tbody>
+          <tr><th>Mover</th><td>Analógico esquerdo</td><td>W A S D</td></tr>
+          <tr><th>Mirar e atirar</th><td>Analógico direito</td><td>Segure o clique</td></tr>
+          <tr><th>Tiro automático</th><td>R2</td><td>Espaço</td></tr>
+          <tr><th>Pausar</th><td>Options</td><td>Esc</td></tr>
+        </tbody>
+      </table>
+      <p><b>Em dupla</b>, fique perto de quem caiu por 1,5 s para reviver. Com um controle, J1 usa teclado e mouse e J2 usa o controle. Sem controle, J2 usa as setas e Shift direito.</p>
+      <p>Aperte um botão em cada controle para conectá-lo.</p>
+      <button id="close" class="action">Voltar</button>
+    </div>
+  </section>
+  <aside>
+    <div class="pill" id="device-pill" role="status"><svg><use href="#pad"/></svg><span id="devices"></span><i></i></div>
+    <button class="circle" id="expand" title="Tela cheia" aria-label="Tela cheia"><svg><use href="#fullscreen"/></svg></button>
+  </aside>
   <script src="vendor/three.min.js"></script>
+  <script src="models.js"></script>
+  <script src="island.js"></script>
   <script src="art.js"></script>
   <script src="game.js"></script>
 </body>
