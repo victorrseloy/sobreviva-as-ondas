@@ -301,9 +301,13 @@ p {
 .dialog p {
   max-width: 38em;
 }
+#guide {
+  padding-top: 5vh;
+}
 #guide .dialog {
   font-size: calc(var(--u) * 1.38);
-  gap: 1em;
+  padding-block: 1.38em 1.76em;
+  gap: 0.77em;
 }
 table {
   width: 100%;
@@ -364,7 +368,7 @@ thead th {
 }
 #p2 {
   --accent: #4bebff;
-  left: 24%;
+  left: 22%;
 }
 .life strong {
   color: var(--accent);
@@ -545,10 +549,6 @@ thead th {
 [data-mode='paused'] #endbest {
   display: none;
 }
-#p2 {
-  left: 22%;
-}
-
 body:not([data-mode='playing']) #hud {
   visibility: hidden;
 }

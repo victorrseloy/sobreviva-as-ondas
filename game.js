@@ -178,7 +178,7 @@
   if (!document.fullscreenEnabled) $('expand').hidden = true;
   $('again').onclick = () => (mode === 'paused' ? pause() : start(count));
   for (const button of document.querySelectorAll('button')) {
-    button.onpointermove = () => {
+    button.onfocus = button.onpointermove = () => {
       if (buttons.includes(button)) select(buttons.indexOf(button));
     };
   }
@@ -231,7 +231,8 @@
     return pads[i];
   }
   function pressed(p, i) {
-    return p?.buttons[i]?.pressed || p?.buttons[i]?.value > 0.45;
+    const button = p?.buttons?.[i];
+    return typeof button === 'number' ? button > 0.45 : button?.pressed || button?.value > 0.45;
   }
   function poll() {
     let connected = [];
@@ -240,7 +241,7 @@
         .filter((p) => p && p.connected !== false)
         .slice(0, 2);
     } catch {}
-    const lost = pads.some((p) => !connected.some((c) => c.index === p.index));
+    const lost = pads.length > connected.length || pads.some((p) => !connected.some((c) => c.index === p.index));
     const joined = connected.length > pads.length;
     pads = connected;
     const stopped = lost && mode === 'playing';
@@ -666,6 +667,9 @@
         if (e.attack <= 0) spit(e);
         if (e.attack < 0.62 || (e.type === 'spitter' && r < 7.8)) speed = 0;
       }
+      // Mantém a silhueta do jogador visível quando o grupo o alcança.
+      const contact = 0.52 + 0.58 * e.size;
+      if (p.dash <= 0 && r < contact) speed = Math.min(0, (r - contact + 0.064) * 11);
       e.x += (e.dx * speed + e.kx - e.dz * strafe) * dt;
       e.z += (e.dz * speed + e.kz + e.dx * strafe) * dt;
       e.kx *= Math.exp(-dt * 8);
@@ -685,7 +689,7 @@
           b.z -= sz;
         }
       }
-      if (r < 0.52 + 0.58 * e.size && e.age > 0.33) damage(p, e);
+      if (r < contact && e.age > 0.33) damage(p, e);
     }
   }
   function update(dt) {

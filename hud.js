@@ -46,6 +46,7 @@ const Hud = (() => {
   }
   function place(el, pos, height, scale = 1) {
     const v = Art.project(pos, height);
+    v.y = Math.max(v.y, Math.min(innerHeight * 0.135, innerWidth * 0.075));
     el.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) translate(-50%,-100%) scale(' + scale + ')';
   }
   function update(players, wave, score, killed, total, combo, dt) {
@@ -74,7 +75,12 @@ const Hud = (() => {
             ? 'Revivendo ' + Math.floor((100 * p.revive) / 1.5) + '%'
             : '+ Reviver J' + (i + 1)
       );
-      place(tag, p, p.hp ? 2.16 : 1.29);
+      let height = p.hp ? 2.16 : 1.29;
+      const partner = players[1 - i];
+      if (partner && Math.abs(p.x - partner.x) < 2.3 && Math.abs(p.z - partner.z) < 1.12) {
+        if (p.hp && (!partner.hp || (p.z === partner.z ? i === 1 : p.z < partner.z))) height += 1.38;
+      }
+      place(tag, p, height);
     }
     displayTime = Math.max(0, displayTime - dt);
     $('inputs').hidden = !displayTime;
@@ -84,10 +90,13 @@ const Hud = (() => {
     $('hurt').style.opacity = hurtTime * 2.7;
     $('notice').style.opacity = Math.min(1, messageTime * 3);
     $('notice').style.scale = 1 + 0.22 * Math.max(0, 1 - (duration - messageTime) * 5);
+    const down = players.find((p) => p.hp === 0);
     for (let i = popups.length - 1; i >= 0; i--) {
       const v = popups[i];
       v.life -= dt;
-      if (v.life <= 0) {
+      // O indicador de resgate tem prioridade sobre a pontuação flutuante.
+      const nearRescue = down && Math.abs(v.x - down.x) < 3.65 && Math.abs(v.z - down.z) < 2.67;
+      if (v.life <= 0 || nearRescue) {
         v.el.remove();
         popups.splice(i, 1);
         continue;
