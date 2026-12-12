@@ -94,7 +94,14 @@
   <section id="panel" hidden>
     <div class="dialog">
       <h2 id="heading"></h2>
-      <p id="result"></p>
+      <p id="reason" hidden></p>
+      <div id="result">
+        <span>Onda<strong id="endwave"></strong></span>
+        <span>Pontos<strong id="endscore"></strong></span>
+        <span>Tempo<strong id="endtime"></strong></span>
+      </div>
+      <p id="endbest"></p>
+      <p id="assignment"></p>
       <button id="again" class="action"></button>
       <button id="home" class="action">Menu inicial</button>
     </div>
@@ -120,6 +127,14 @@
   </section>
   <aside>
     <div class="pill" id="device-pill" role="status"><svg><use href="#pad"/></svg><span id="devices"></span><i></i></div>
+    <button class="circle" id="sound" aria-label="Som">
+      <svg viewBox="0 0 28 28"><path d="M3 9h5l7-6v22l-7-6H3Z"/>
+        <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <path class="volume" d="M19 10q3 4 0 8m4-12q6 8 0 16"/>
+          <path class="mute" d="m19 11 6 6m-6 0 6-6"/>
+        </g>
+      </svg>
+    </button>
     <button class="circle" id="expand" title="Tela cheia" aria-label="Tela cheia"><svg><use href="#fullscreen"/></svg></button>
   </aside>
   <script src="vendor/three.min.js"></script>
@@ -127,6 +142,7 @@
   <script src="island.js"></script>
   <script src="art.js"></script>
   <script src="hud.js"></script>
+  <script src="sound.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

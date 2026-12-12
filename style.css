@@ -106,3 +106,13 @@ thead th{text-align:center;color:#ffdf62}
 .tag.j2{color:#5bf4ff}
 .tag.down{background:#d82041;color:white;font-size:.75em;border:.14em solid white;border-radius:1.25em;padding:.26em .68em;box-shadow:0 .2em #970c35}
 .float{font:400 .9em/1 Lilita;paint-order:stroke;-webkit-text-stroke:.25em var(--ink);color:#fff374;text-shadow:0 .12em var(--ink)}
+.mute,.muted .volume{display:none}
+.muted .mute{display:block}
+#reason{color:#ffdc65}
+#result{display:flex;align-items:center;justify-content:center;gap:1.55em}
+#result span{min-width:3.85em;color:#a6e2fc;font-size:.95em}
+#result strong{display:block;font:400 1.77em Lilita;color:white}
+#endbest{color:#ffdd3d}
+#assignment{font-size:.87em;color:#96edff}
+[data-mode="over"] #assignment,[data-mode="paused"] #endbest{display:none}
+#p2{left:22%}

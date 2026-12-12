@@ -13,8 +13,17 @@
   try { best=Number(localStorage.getItem('ondas-recorde'))||0; }catch{}
   const keys=new Set(), mouse={x:0,y:0,held:false};
   let pads=[], held=new Set(), buttons=[], selected=0;
+  let previousBest=best;
+  function assignment(){
+    if(count===1) return pads.length?'J1 · Controle 1 ou teclado e mouse':'J1 · Teclado e mouse';
+    if(pads.length===2) return 'J1 · Controle 1     /     J2 · Controle 2';
+    if(pads.length===1) return 'J1 · Teclado e mouse     /     J2 · Controle 1';
+    return 'J1 · Teclado e mouse     /     J2 · Setas e Shift direito';
+  }
   function select(index){
-    selected=(index+buttons.length)%buttons.length;
+    const next=(index+buttons.length)%buttons.length;
+    if(next!==selected) Sound.play('tick');
+    selected=next;
     buttons.forEach((b,i)=>b.classList.toggle('selected',i===selected));
   }
   function screen(value){
@@ -27,7 +36,13 @@
     $('best').textContent=best.toLocaleString('pt-BR');
     if(!$('panel').hidden){
       $('heading').textContent=mode==='over'?'Fim de jogo':'Pausa';
-      $('result').textContent='Onda '+wave+'  ·  '+score+' pontos';
+      $('reason').hidden=true;
+      $('assignment').textContent=assignment();
+      $('endwave').textContent=wave;
+      $('endscore').textContent=score.toLocaleString('pt-BR');
+      const two=n=>String(Math.floor(n)).padStart(2,'0');
+      $('endtime').textContent=two(elapsed/60)+':'+two(elapsed%60);
+      $('endbest').textContent=score>previousBest?'Novo recorde!':'Recorde · '+best.toLocaleString('pt-BR');
       $('again').textContent=mode==='over'?'Jogar de novo':'Continuar';
     }
     buttons=mode==='menu'?[$('solo'),$('duo'),$('how')]:mode==='help'?[$('close')]:[$('again'),$('home')];
@@ -46,6 +61,8 @@
   }
   function start(n){
     reset();
+    Sound.unlock();
+    previousBest=best;
     count=n;
     score=0; wave=0; elapsed=0; fired=0;
     for(let i=0;i<n;i++){
@@ -59,11 +76,12 @@
     left=total=Math.round((10+wave*3)*(count===1?1:1.55));
     killed=waveAge=nextWave=0;
     spawnTime=.34;
+    Sound.play('wave');
     Hud.notice('Onda '+wave,1.35);
   }
   function pause(){
-    if(mode==='playing') screen('paused');
-    else if(mode==='paused') screen('playing');
+    if(mode==='playing'){screen('paused');Sound.play('pause');}
+    else if(mode==='paused'){screen('playing');Sound.play('resume');}
   }
   function home(){reset();screen('menu');}
   $('solo').onclick=()=>start(1);
@@ -84,12 +102,13 @@
     button.onpointermove=()=>{if(buttons.includes(button)) select(buttons.indexOf(button));};
   }
   function action(code){
+    if(code==='KeyM') $('sound').click();
     if(mode!=='playing'){
       if(['ArrowDown','KeyS'].includes(code)) select(selected+1);
       if(['ArrowUp','KeyW'].includes(code)) select(selected-1);
       if(code==='Escape' && mode==='help') home();
       if(code==='Enter'||code==='Space') buttons[selected].click();
-      if(code==='Escape' && mode==='paused') pause();
+      if((code==='Escape'||code==='KeyP') && mode==='paused') pause();
     }else if(code==='Escape'||code==='KeyP') pause();
     else if(code==='ShiftLeft') players[0].wantDash=true;
     else if(code==='Slash'&&players[1]) players[1].wantDash=true;
@@ -123,9 +142,20 @@
   }
   function pressed(p,i){return p?.buttons[i]?.pressed||p?.buttons[i]?.value>.45;}
   function poll(){
-    const connected=Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false).slice(0,2);
-    if(pads.some(p=>!connected.some(c=>c.index===p.index))&&mode==='playing') pause();
+    let connected=[];
+    try{
+      connected=Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false).slice(0,2);
+    }catch{}
+    const lost=pads.some(p=>!connected.some(c=>c.index===p.index));
+    const joined=connected.length>pads.length;
     pads=connected;
+    if(lost&&mode==='playing') pause();
+    if(mode==='paused'&&(lost||joined)){
+      $('reason').textContent=lost?'Controle desconectado':'Controle conectado';
+      $('reason').hidden=false;
+      $('assignment').textContent=assignment();
+    }
+    if(joined&&mode==='playing') Hud.notice('Controle conectado');
     const label=pads.length?pads.length===1?'1 controle conectado':'2 controles conectados':'Sem controles';
     if($('devices').textContent!==label){
       $('devices').textContent=label;
@@ -211,6 +241,8 @@
     if(p.wantDash&&p.charge>=1){
       p.dashX=l?x/l:p.dx;p.dashZ=l?z/l:p.dz;
       p.dash=.166;p.charge=0;p.inv=Math.max(.31,p.inv);
+      Sound.vibrate(pad,60,.13,.43);
+      Sound.play('dash');
       Art.burst(p,foam,14,1.1,.19);
     }
     p.wantDash=false;
@@ -244,6 +276,7 @@
       }
       const s={x:p.x+dx*.84,z:p.z+dz*.84,dx,dz,view:Art.model('bullet',p.id)};
       shots.push(s); fired++;p.shots++;
+      Sound.play('shot',p.id);
       Art.burst({x:p.x+dx*1.53,z:p.z+dz*1.53},first?sparks:foam,3,.54,.67);
     }
   }
@@ -272,6 +305,8 @@
     p.hp=Math.max(0,p.hp-20);
     p.inv=p.hp?1.06:0;
     combo=1;chain=0;
+    Sound.vibrate(controller(p.id),220,.82,.59);
+    Sound.play(p.hp?'damage':'down');
     Hud.flash();
     Art.burst(p,[0xff3652,0xffffff,0xff9f28],20,1.1);
     source.kx=-source.dx*9;
@@ -281,6 +316,7 @@
     killed++;
     chain++;comboTime=2.15;
     combo=Math.min(4,1+Math.floor(chain/4));
+    Sound.play('pop',combo);
     score+=100*combo;
     Hud.popup(e,'+'+100*combo);
     Art.burst(e,[0xff4626,0xffae15,0xffffff,0x98f6ff],17);
@@ -296,7 +332,7 @@
         e.hit=.12;
         e.kx=s.dx*2.81;e.kz=s.dz*2.81;
         if(--e.hp<=0) defeat(e,j);
-        else Art.burst(e,sparks,6,.86);
+        else {Art.burst(e,sparks,6,.86);Sound.play('hit');}
         discard(shots,i);
       }else if(Math.abs(s.x)>19||Math.abs(s.z)>13) discard(shots,i);
     }
@@ -335,6 +371,7 @@
     if(left===0&&enemies.length===0){
       if(!nextWave){
         nextWave=elapsed+2.35;
+        Sound.play('clear');
         Hud.notice('Onda completa!',1.7);
       }
       if(elapsed>=nextWave) beginWave();
@@ -347,6 +384,7 @@
         else p.revive=0;
         if(p.revive>=1.5){
           p.hp=60;p.inv=2;p.revive=0;
+          Sound.play('revive');
           Art.burst(p,foam,28,1.4);
           Hud.popup(p,'De volta!','#60ffad');
         }
@@ -357,6 +395,7 @@
     if(players.every(p=>p.hp<=0)){
       best=Math.max(score,best);
       try {localStorage.setItem('ondas-recorde',best);}catch{}
+      Sound.play('over');
       screen('over');
     }
   }
