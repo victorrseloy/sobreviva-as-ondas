@@ -3,10 +3,10 @@
   const $ = id => document.getElementById(id);
   const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
   const dist = (a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-  const players = [], enemies = [], shots = [], bubbles = [];
+  const players = [], enemies = [], shots = [], bubbles = [], items = [];
   let mode='menu', count=1, score=0, wave=0, best=0, elapsed=0, fired=0;
   let left=0,total=0,killed=0,spawnTime=0,nextWave=0,waveAge=0;
-  let chain=0,combo=1,comboTime=0;
+  let chain=0,combo=1,comboTime=0,drops=0,untilDrop=4;
   const foam=[0xffffff,0x88faff,0x2ad8ff];
   const sparks=[0xfff8b4,0xffffff,0xff9830];
   const sand=[0xffd68a,0xffedb5];
@@ -55,7 +55,8 @@
     list.length=0;
   }
   function reset(){
-    clear(players); clear(enemies); clear(shots); clear(bubbles);
+    clear(players); clear(enemies); clear(shots); clear(bubbles); clear(items);
+    drops=0;untilDrop=4;
     Hud.reset(); Art.reset();
     combo=1; chain=comboTime=0;
   }
@@ -66,7 +67,7 @@
     count=n;
     score=0; wave=0; elapsed=0; fired=0;
     for(let i=0;i<n;i++){
-      players.push({id:i,x:n===1?0:i===0?-2:2,z:0,dx:0,dz:1,hp:100,inv:0,fire:0,revive:0,charge:1,dash:0,dashX:0,dashZ:0,walk:0,recoil:0,speed:0,dust:0,shots:0,view:Art.model('player',i)});
+      players.push({id:i,x:n===1?0:i===0?-2:2,z:0,dx:0,dz:1,hp:100,inv:0,fire:0,revive:0,charge:1,dash:0,dashX:0,dashZ:0,walk:0,recoil:0,speed:0,dust:0,shots:0,power:'',powerTime:0,view:Art.model('player',i)});
     }
     beginWave();
     screen('playing');
@@ -238,6 +239,10 @@
     if(a>.01){p.dx=ax/a;p.dz=az/a;}
     else if(l){p.dx=x/l;p.dz=z/l;}
     p.inv=Math.max(0,p.inv-dt);
+    if(p.powerTime>0){
+      p.powerTime=Math.max(0,p.powerTime-dt);
+      if(!p.powerTime) p.power='';
+    }
     p.fire-=dt;
     p.recoil=Math.max(0,p.recoil-9*dt);
     p.charge=Math.min(1,p.charge+dt/1.45);
@@ -264,7 +269,7 @@
       p.dust=p.dash?.02:.11;
     }
     if(fire&&p.fire<=0){
-      p.fire=assisted?.185:.125;
+      p.fire=(assisted?.185:.125)*(p.power==='rapid'?.49:1);
       p.recoil=1;
       if(first) mouse.tap=false;
       let dx=p.dx,dz=p.dz;
@@ -277,8 +282,13 @@
           if(cos>dot){dot=cos;dx=(e.x-p.x)/r;dz=(e.z-p.z)/r;}
         }
       }
-      const s={x:p.x+dx*.84,z:p.z+dz*.84,dx,dz,view:Art.model('bullet',p.id)};
-      shots.push(s); fired++;p.shots++;
+      const spread=p.power==='triple'?1:0;
+      for(let i=-spread;i<=spread;i++){
+        const a=i*.225;
+        const sx=dx*Math.cos(a)-dz*Math.sin(a),sz=dz*Math.cos(a)+dx*Math.sin(a);
+        shots.push({x:p.x+sx*.84,z:p.z+sz*.84,dx:sx,dz:sz,view:Art.model('bullet',p.id)});
+        fired++;p.shots++;
+      }
       Sound.play('shot',p.id);
       Art.burst({x:p.x+dx*1.53,z:p.z+dz*1.53},first?sparks:foam,3,.54,.67);
     }
@@ -324,6 +334,8 @@
   }
   function damage(p,source){
     if(p.inv>0||p.hp<=0) return;
+    const partner=players[1-p.id];
+    if(partner?.revive>0) partner.revive=0;
     p.hp=Math.max(0,p.hp-20);
     p.inv=p.hp?1.06:0;
     combo=1;chain=0;
@@ -334,6 +346,44 @@
     source.kx=-source.dx*9;
     source.kz=-source.dz*9;
   }
+  function drop(e){
+    const injured=players.some(p=>p.hp&&p.hp<100);
+    const bonus=injured&&(drops%3===2||e.type==='king')?'heal':drops%2?'rapid':'triple';
+    const x=clamp(e.x,-13.7,13.7),z=clamp(e.z,-8,8);
+    items.push({bonus,x,z,dx:0,dz:1,ttl:12,seed:drops,view:Art.model('pickup',bonus)});
+    drops++;
+    untilDrop=count===1?8:9;
+    Art.burst({x,z},foam,10,.9);
+  }
+  function updateItems(dt){
+    for(let i=items.length-1;i>=0;i--){
+      const item=items[i];
+      if((item.ttl-=dt)<=0){discard(items,i);continue;}
+      let p=null,min=2.08;
+      for(const candidate of players){
+        if(!candidate.hp||(item.bonus==='heal'&&candidate.hp===100)) continue;
+        const d=dist(item,candidate);
+        if(d<min){min=d;p=candidate;}
+      }
+      if(!p) continue;
+      if(min>1.14){
+        item.x+=(p.x-item.x)*dt*6;item.z+=(p.z-item.z)*dt*6;
+        continue;
+      }
+      if(item.bonus==='heal'){
+        const hp=Math.min(40,100-p.hp);
+        p.hp+=hp;
+        Hud.popup(p,'+'+hp+' de vida','#84ffbe');
+      }else{
+        p.power=item.bonus;p.powerTime=8;
+        Hud.popup(p,p.power==='rapid'?'Tiro rápido!':'Tiro triplo!','#b0ffff');
+      }
+      Art.burst(p,foam,21,1.3);
+      Sound.vibrate(controller(p.id),116,.27,.54);
+      Sound.play('power');
+      discard(items,i);
+    }
+  }
   function defeat(e,i){
     killed++;
     chain++;comboTime=2.15;
@@ -341,6 +391,7 @@
     Sound.play('pop',combo);
     score+=e.value*combo;
     Hud.popup(e,'+'+e.value*combo);
+    if(--untilDrop<=0||e.type==='king') drop(e);
     if(e.type==='king'){
       clear(bubbles);
       Sound.play('clear');
@@ -456,6 +507,7 @@
         }
       }
     }
+    updateItems(dt);
     updateBubbles(dt);
     updateShots(dt);
     updateEnemies(dt);
@@ -469,16 +521,17 @@
   function render(dt){
     const menu=mode==='menu'||mode==='help';
     if(!menu){
-      for(const list of [players,enemies,shots,bubbles]) for(const o of list) Art.pose(o,elapsed);
+      for(const list of [players,enemies,shots,bubbles,items]) for(const o of list) Art.pose(o,elapsed);
       Hud.update(players,wave,score,killed,total,combo,dt);
       Art.tick(dt);
     }
     Art.draw(menu,menu?performance.now()*.001:elapsed);
   }
   window.gameState=()=>({mode,count,wave,score,best,fired,elapsed,pads:pads.length,enemies:enemies.length,
+    items:items.map(({bonus,x,z})=>({bonus,x,z})),
     remaining:left+enemies.length,bubbles:bubbles.length,
     targets:enemies.map(({x,z,hp,type})=>({x,z,hp,type})),
-    players:players.map(({x,z,hp,dx,dz,shots,charge,revive})=>({x,z,hp,dx,dz,shots,charge,revive}))});
+    players:players.map(({x,z,hp,dx,dz,shots,charge,revive,power,powerTime})=>({x,z,hp,dx,dz,shots,charge,revive,power,powerTime}))});
   let last=performance.now();
   function frame(now){
     const dt=Math.max(0,Math.min(.1,(now-last)/1000));

@@ -100,6 +100,8 @@ const Toys = (() => {
         gl_FragColor=vec4(color,1.);
       }`
   });
+  const flash=clay.clone();
+  flash.fragmentShader=clay.fragmentShader.replace('vec4(color,1.)','vec4(mix(color,vec3(1.,.94,.83),.54),1.)');
   function bake(root,material=clay){
     root.updateMatrixWorld(true);
     const position=[],normal=[],tint=[],index=[];
@@ -277,7 +279,33 @@ const Toys = (() => {
     }
     if(type==='tank') rod(p,white,[0,1.21,-.24],[0,2.01,-.25],.255,.02);
   }
-  return {group,ball,box,cylinder,rod,pipe,ring,piece,bake,build,
+  function pickup(p,type){
+    const c=type==='heal'?0xff254e:type==='rapid'?0xffb415:0x00b8ed;
+    const frame=group(p);
+    frame.rotation.x=PI/2;
+    cylinder(frame,0x07274b,0,0,0,.718,.22,.718,24);
+    cylinder(frame,c,0,.13,0,.649,.068,.649,24);
+    ring(p,white,0,0,.166,.577,.032);
+    if(type==='heal'){
+      box(p,white,0,0,.19,.246,.81,.11,.033);
+      box(p,white,0,0,.19,.81,.246,.11,.033);
+    }else if(type==='rapid'){
+      const path=new T.Shape();
+      path.moveTo(.052,.447);
+      for(const [x,y] of [[-.31,-.034],[-.046,-.034],[-.15,-.45],[.32,.08],[.06,.08],[.226,.447]]) path.lineTo(x,y);
+      const bolt=new T.ExtrudeGeometry(path,{depth:.07,bevelSegments:1,bevelThickness:.014,bevelSize:.014});
+      piece(p,bolt,navy,0,0,.18);
+    }else{
+      for(const s of [-1,0,1]){
+        const v=group(p,0,-.191,0);
+        v.rotation.z=s*.657;
+        box(v,white,0,.236,.214,.106,.362,.12);
+        ball(v,white,0,.457,.214,.108);
+      }
+    }
+  }
+  return {flash,group,ball,box,cylinder,rod,pipe,ring,piece,bake,build,
+    pickup:type=>build('pickup'+type,p=>pickup(p,type)),
     duck:(id=0,hi=false)=>build('duck'+id+hi,p=>duck(p,id),hi),
     crab:(type='normal',hi=false)=>build('crab'+type+hi,p=>crab(p,type),hi)};
 })();

@@ -59,10 +59,10 @@ def run(browser):
             run(s=>s.players[0].hp===0 || s.players[1].hp===0)""")
         assert down["mode"] == "playing" and down["players"][0]["hp"] == 0
         ev("pads[1].axes[0]=-1;run(s=>s.players[1].x<-.76);pads[1].axes[0]=0")
-        progress = ev("run(s=>s.players[0].revive>.55,19)")
+        progress = ev("run(s=>s.players[0].revive>.55,70)")
         assert progress["players"][0]["revive"] > 0
         capture("resgate")
-        revived = ev("run(s=>s.players[0].hp>0,35)")
+        revived = ev("run(s=>s.players[0].hp>0,115)")
         assert revived["players"][0]["hp"] == 60
         over = ev("auto(1,false);run(s=>false)")
         assert over["mode"] == "over" and all(p["hp"] == 0 for p in over["players"])
@@ -77,9 +77,22 @@ def run(browser):
         boss = ev("""begin(2);auto(0);auto(1);
             run(s=>s.wave===5&&s.bubbles>5,1800)""")
         assert boss["wave"] == 5 and any(e["type"]=="king" for e in boss["targets"])
-        ev('step(9)')
+        ev('step(15)')
         capture("chefe")
-        print('Resgate, fim em dupla, recorde, reinício e chefe OK')
+        ev("pads[0].buttons[9].pressed=true;step();document.getElementById('home').click()")
+        item = ev('begin(1);auto(0);run(s=>s.items.length>0 || s.players[0].power)')
+        assert item["wave"] == 1
+        boosted = ev('''run(s=>{
+          const p=s.players[0],item=s.items[0];
+          if (p.power||!item) return true;
+          const d=Math.hypot(item.x-p.x,item.z-p.z);
+          pads[0].axes=[(item.x-p.x)/d,(item.z-p.z)/d,0,0];
+          return false;
+        },75)''')
+        assert boosted["players"][0]["power"] == "triple"
+        ev('pads[0].axes=[0,0,0,0];step(8)')
+        capture("bonus")
+        print('Resgate, fim em dupla, recorde, reinício, chefe e bônus OK')
     finally:
         if errors:
             raise AssertionError(errors)

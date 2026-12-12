@@ -122,6 +122,11 @@ const Art = (() => {
         const health=rect(life,0xff2856,1.61,.088,0,0,.01);
         data.life=life;data.health=health;
       }
+    }else if(kind==='pickup'){
+      const item=Toys.pickup(id);
+      item.quaternion.copy(camera.quaternion);
+      body.add(item);
+      Island.shade(g,0,0,.8,.55);
     }else if(kind==='bubble'){
       const shell=new T.Mesh(orb,plain(0x630265));
       shell.scale.setScalar(.335);body.add(shell);
@@ -157,10 +162,16 @@ const Art = (() => {
       body.rotation.x=o.dash>0?.27:-.078*o.recoil;
       body.scale.y=o.hp?1-.1*o.recoil:.36;
       const blink=o.inv>0&&Math.floor(o.inv*14)%2===1;
-      body.children[0].material=blink?plain(0xfff7ce):material;
+      body.children[0].material=blink?Toys.flash:material;
       arrow.visible=!!o.hp;
       disc.material=plain(o.hp?(o.id===0?0xffc516:0x00efff):0xff244d);
       disc.scale.setScalar(o.hp?1:2.5+.09*Math.sin(t*7));
+    }else if(o.bonus){
+      body.position.y=.79+.129*Math.sin(t*4.86+o.seed);
+      body.rotation.y=.225*Math.sin(t*4.1);
+      const pulse=1+.07*Math.sin(t*5);
+      body.scale.setScalar(pulse);
+      body.visible=o.ttl>2||Math.sin(t*20)>-.44;
     }else if(o.hp!==undefined){
       // Passos laterais deixam as pinças visíveis em todas as direções.
       g.rotation.y=o.dx*.83;
@@ -171,7 +182,7 @@ const Art = (() => {
       body.rotation.x=-.26;
       body.scale.y=1+.09*jump-o.hit*.95;
       body.rotation.z=.095*Math.cos(phase);
-      body.children[0].material=o.hit>.035?plain(0xfff5dc):material;
+      body.children[0].material=o.hit>.045?Toys.flash:material;
       const {alert,life,health}=g.userData;
       if(alert){
         alert.visible=o.attack<.62;

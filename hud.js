@@ -45,7 +45,8 @@ const Hud=(()=>{
       h.icons.forEach((v,j)=>v.classList.toggle('lost',j*20>=p.hp));
       h.meter.style.width=(100*p.charge)+'%';
       tag.classList.toggle('down',!p.hp);
-      write(tag,p.hp?'J'+(i+1):p.revive?'Revivendo '+Math.floor(100*p.revive/1.5)+'%':'+ Reviver J'+(i+1));
+      const power=p.power?(p.power==='rapid'?' · Turbo ':' · Triplo ')+Math.ceil(p.powerTime)+'s':'';
+      write(tag,p.hp?'J'+(i+1)+power:p.revive?'Revivendo '+Math.floor(100*p.revive/1.5)+'%':'+ Reviver J'+(i+1));
       place(tag,p,p.hp?2.16:1.29);
     }
     messageTime=Math.max(0,messageTime-dt);
