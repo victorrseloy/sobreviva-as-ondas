@@ -1,0 +1,18 @@
+@font-face{font-family:Lilita;src:url(assets/lilita.woff2)}
+@font-face{font-family:Nunito;src:url(assets/nunito.woff2);font-weight:200 1000}
+@font-face{font-family:Lucky;src:url(assets/lucky.woff2)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:#00afcd;color:white;font:900 clamp(14px,2.4vmin,26px) Nunito,sans-serif;user-select:none}
+canvas{position:absolute;width:100%;height:100%;display:block}
+main,section{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#00254e66}
+h1,h2{font:normal 12vmin/.96 Lucky;transform:rotate(-4deg);margin:0;paint-order:stroke;-webkit-text-stroke:1vmin #0a2843;text-shadow:0 1vmin #0a2843}
+h1 b{color:#ffd321;font-weight:400}
+p{margin:1em 0 .3em;text-shadow:0 2px 3px #063653}
+button{color:#092a4a;cursor:pointer;min-width:40vmin;padding:1.4vmin;background:white;border:.5vmin solid #092a4a;border-radius:2vmin;box-shadow:0 .6vmin #092a4a;font:normal 4vmin Lilita;margin:1.5vmin}
+.selected{background:#ffcf24;transform:scale(1.05)}
+#devices,#hud{position:absolute;background:#06233ada;padding:.4em 1em;border-radius:1em}
+#devices{right:1em;bottom:1em;font-size:.8em}
+#hud{top:1em;left:4%;right:4%;display:flex;justify-content:space-between}
+.life{min-width:18%;color:#ffe752}
+#p2{color:#80faff}

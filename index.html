@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#09345a">
+  <title>Sobreviva às Ondas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud" hidden>
+    <div id="p1" class="life"></div>
+    <div><span id="wave"></span> &nbsp; <span id="score"></span></div>
+    <div id="p2" class="life"></div>
+  </div>
+  <main id="menu">
+    <h1>Sobreviva<br><b>às ondas</b></h1>
+    <p id="best"></p>
+    <button id="solo">1 jogador</button>
+    <button id="duo">2 jogadores</button>
+    <p>Esquerdo move · Direito mira e atira<br>R2 atira · Options pausa</p>
+    <p>WASD move · Mouse mira e atira · Esc pausa</p>
+  </main>
+  <section id="panel" hidden>
+    <h2 id="heading"></h2>
+    <p id="result"></p>
+    <button id="again"></button>
+    <button id="home">Menu inicial</button>
+  </section>
+  <aside id="devices"></aside>
+  <script src="vendor/three.min.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
