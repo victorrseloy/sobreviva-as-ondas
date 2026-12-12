@@ -1,5 +1,17 @@
 # Sobreviva às Ondas
 
+![Tela inicial](docs/screenshots/menu.png)
+
+Twin-stick shooter 3D cooperativo no navegador: sobreviva a ondas de caranguejos numa ilha tropical, sozinho ou em dupla, com controle DualSense ou teclado e mouse.
+
+| Solo | Em dupla |
+| --- | --- |
+| ![Partida solo](docs/screenshots/solo.png) | ![Partida em dupla](docs/screenshots/dupla.png) |
+| **Resgate do parceiro** | **Chefe (a cada 5 ondas)** |
+| ![Resgate](docs/screenshots/resgate.png) | ![Chefe](docs/screenshots/chefe.png) |
+| **Bônus** | **Fim de partida** |
+| ![Bônus](docs/screenshots/bonus.png) | ![Fim de partida](docs/screenshots/fim.png) |
+
 Abra **`index.html`** no navegador do Mac. O jogo usa WebGL e funciona offline, sem instalação. Para usar um servidor local, execute `python3 -m http.server 8000 --bind 127.0.0.1` nesta pasta e acesse [127.0.0.1:8000](http://127.0.0.1:8000).
 
 Conecte um ou dois DualSense por USB ou Bluetooth e pressione um botão em cada controle. Confira a contagem no canto superior direito. Selecione **1 jogador** ou **2 jogadores**.
@@ -22,3 +34,9 @@ Conecte um ou dois DualSense por USB ou Bluetooth e pressione um botão em cada 
 **Testes** — Com Playwright para Python e Chromium instalados, execute `python3 tests/play.py` e `python3 tests/rounds.py`. As [capturas](docs/screenshots/) incluem [menu](docs/screenshots/menu.png), [resgate](docs/screenshots/resgate.png) e [chefe](docs/screenshots/chefe.png).
 
 Three.js r160 e fontes Lilita One, Luckiest Guy e Nunito estão incluídos com as respectivas licenças em `vendor/` e `assets/`.
+
+## Mais capturas
+
+| Menu em dupla | Pausa |
+| --- | --- |
+| ![Menu em dupla](docs/screenshots/menu-dupla.png) | ![Pausa](docs/screenshots/pausa.png) |
