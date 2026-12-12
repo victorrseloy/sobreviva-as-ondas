@@ -25,15 +25,24 @@
     <symbol id="fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M9 20H4v-5m16 0v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="mouse" viewBox="0 0 26 32"><rect x="3" y="2" width="20" height="28" rx="10" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M13 3v10H4C4 7 6 3 13 3Z"/></symbol>
     <symbol id="pause-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></symbol>
+    <symbol id="star" viewBox="0 0 32 32"><path d="M14 3q2-4 4 0l3.5 7 8 1q4 1 1 4L25 20.5l1 8q0 3-3 2L16 27 9 30.5q-3 1-3-2l1-8L1.5 15q-3-3 1-4l8-1Z"/></symbol>
+    <symbol id="heart" viewBox="0 0 28 26"><path d="M14 25C10 22 1 15 1 9 1-1 11-2 14 4 17-2 27-1 27 9c0 6-9 13-13 16Z"/><path d="M5 8Q5 5 8 5" stroke="white" opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="waves" viewBox="0 0 34 28">
+      <path d="M2 6q4 4 8 0t8 0 8 0 6 0M2 14q4 4 8 0t8 0 8 0 6 0M2 22q4 4 8 0t8 0 8 0 6 0" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+    </symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   </svg>
   <canvas id="game"></canvas>
 
   <div id="hud" hidden>
     <div id="p1" class="life"></div>
-    <div><span id="wave"></span> &nbsp; <span id="score"></span></div>
     <div id="p2" class="life"></div>
+    <div id="round"><svg><use href="#waves"/></svg> Onda <span id="wave"></span><i><b id="progress"></b></i></div>
+    <div id="points"><svg><use href="#star"/></svg><span id="score"></span><div id="combo" hidden></div></div>
     <button id="pause" class="circle" aria-label="Pausar"><svg><use href="#pause-icon"/></svg></button>
+    <div id="markers"></div>
+    <div id="notice"></div>
+    <div id="hurt"></div>
   </div>
 
   <main id="menu">
@@ -70,12 +79,14 @@
         <span><kbd>WASD</kbd> Mover</span>
         <span><svg><use href="#mouse"/></svg> Mirar e atirar</span>
         <span><kbd>Espaço</kbd> Tiro automático</span>
+        <span><kbd>Shift</kbd> Esquivar</span>
         <span><kbd>Esc</kbd> Pausar</span>
       </div>
       <div class="pad-hints">
         <span><kbd class="stick">L</kbd> Mover</span>
         <span><kbd class="stick">R</kbd> Mirar e atirar</span>
         <span><kbd>R2</kbd> Tiro automático</span>
+        <span><kbd class="stick">X</kbd> Esquivar</span>
         <span><kbd>Options</kbd> Pausar</span>
       </div>
     </footer>
@@ -98,6 +109,7 @@
           <tr><th>Mover</th><td>Analógico esquerdo</td><td>W A S D</td></tr>
           <tr><th>Mirar e atirar</th><td>Analógico direito</td><td>Segure o clique</td></tr>
           <tr><th>Tiro automático</th><td>R2</td><td>Espaço</td></tr>
+          <tr><th>Esquivar</th><td>X ou L1</td><td>Shift esquerdo</td></tr>
           <tr><th>Pausar</th><td>Options</td><td>Esc</td></tr>
         </tbody>
       </table>
@@ -114,6 +126,7 @@
   <script src="models.js"></script>
   <script src="island.js"></script>
   <script src="art.js"></script>
+  <script src="hud.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -22,8 +22,8 @@ const Art = (() => {
     resolution=Math.min(2,devicePixelRatio,2100/innerWidth);
     renderer.setPixelRatio(resolution);
     renderer.setSize(innerWidth,innerHeight,false);
-    const aspect=innerWidth/innerHeight, h=Math.max(21,36/aspect);
-    camera.top=h/2; camera.bottom=-h/2;
+    const aspect=innerWidth/innerHeight, h=Math.max(21.3,36/aspect);
+    camera.top=h*.536; camera.bottom=-h*.464;
     camera.right=aspect*h/2; camera.left=-camera.right;
     camera.updateProjectionMatrix();
     intro.resize(aspect);
@@ -70,32 +70,113 @@ const Art = (() => {
     if(!basic.has(color)) basic.set(color,new T.MeshBasicMaterial({color}));
     return basic.get(color);
   }
-  const orb=new T.SphereGeometry(1,10,7);
-  const band=new T.RingGeometry(.78,.89,40);
+  const orb=new T.SphereGeometry(1,9,6);
+  const band=new T.RingGeometry(.8,.92,40);
+  const thick=new T.RingGeometry(.745,.984,40);
+  const pointer=new T.ConeGeometry(.21,.32,4);
+  const target=new T.Vector3();
+  function project(o,height){
+    target.set(o.x,height,o.z).project(camera);
+    return {x:(1+target.x)*innerWidth/2,y:(1-target.y)*innerHeight/2};
+  }
   function model(kind,id){
     const g=Toys.group(scene);
     const body=Toys.group(g);
-    g.userData.body=body;
+    const data=g.userData;
+    data.body=body;
     if(kind==='player'){
-      const m=Toys.duck(id); m.scale.setScalar(.485);body.add(m);
+      const m=Toys.duck(id); m.scale.setScalar(.52);body.add(m);
       Island.shade(g,0,.12,1,.84);
-      const disc=new T.Mesh(band,plain(id===0?0xff6500:0x009dff));
+      const outline=new T.Mesh(thick,plain(0x102648));
+      outline.rotation.x=-Math.PI/2;
+      outline.position.y=.032;g.add(outline);
+      const disc=new T.Mesh(band,plain(id===0?0xffbe13:0x00eeff));
       disc.rotation.x=-Math.PI/2;
-      disc.position.y=.038;g.add(disc);
+      disc.position.y=.042;g.add(disc);
+      const arrow=new T.Mesh(pointer,plain(0x172648));
+      arrow.rotation.x=Math.PI/2;
+      arrow.position.set(0,.086,1.14);
+      g.add(arrow);
+      data.disc=disc;data.arrow=arrow;
     }else if(kind==='crab'){
-      const m=Toys.crab(id);m.scale.setScalar(.508);
+      const m=Toys.crab(id);m.scale.setScalar(.494);
       body.add(m);
       Island.shade(g,.09,0,1.05,.68);
     }else{
-      const m=new T.Mesh(orb,plain(id===0?0xff6a00:0x006aff));
+      const m=new T.Mesh(orb,plain(id===0?0xff6415:0x096bff));
       body.add(m);
-      m.scale.set(.205,.205,.41);m.position.y=.65;
-      const glow=new T.Mesh(orb,plain(0xfffcab));
-      glow.position.set(-.03,.76,.07);glow.scale.set(.125,.13,.31);
+      m.scale.set(.215,.215,.49);m.position.y=.65;
+      const glow=new T.Mesh(orb,plain(id===0?0xfff793:0x8cfff9));
+      glow.position.set(-.018,.769,.074);glow.scale.set(.123,.14,.326);
       body.add(glow);
+      const trail=new T.Mesh(orb,plain(id===0?0xffb615:0x38d6ff));
+      trail.position.set(0,.65,-.45);trail.scale.set(.112,.112,.534);
+      body.add(trail);
     }
+    data.material=body.children[0].material;
     return g;
   }
+  function pose(o,t){
+    const g=o.view,{body,disc,arrow,material}=g.userData;
+    g.position.set(o.x,0,o.z);
+    g.rotation.y=Math.atan2(o.dx,o.dz);
+    if(disc){
+      const bob=Math.sin(o.walk);
+      body.position.z=-.115*o.recoil;
+      body.position.y=o.hp?(o.speed*.018*Math.abs(bob)+.019*Math.sin(t*4)):0;
+      body.rotation.z=o.hp?bob*o.speed*.012:.84;
+      body.rotation.x=o.dash>0?.27:-.078*o.recoil;
+      body.scale.y=o.hp?1-.1*o.recoil:.36;
+      const blink=o.inv>0&&Math.floor(o.inv*14)%2===1;
+      body.children[0].material=blink?plain(0xfff7ce):material;
+      arrow.visible=!!o.hp;
+      disc.material=plain(o.hp?(o.id===0?0xffc516:0x00efff):0xff244d);
+      disc.scale.setScalar(o.hp?1:2.5+.09*Math.sin(t*7));
+    }else if(o.hp!==undefined){
+      const phase=t*11+o.seed;
+      const jump=Math.abs(Math.sin(phase));
+      g.scale.setScalar(o.size*Math.min(1,.05+o.age*5));
+      body.position.y=jump*.09;
+      body.scale.y=1+.09*jump-o.hit*.95;
+      body.rotation.z=.095*Math.cos(phase);
+      body.children[0].material=o.hit>.035?plain(0xfff5dc):material;
+    }
+  }
+
+  // As partículas compartilham um único desenho, inclusive nas ondas mais cheias.
+  const bits=[];
+  const particles=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial(),240);
+  particles.frustumCulled=false;
+  particles.count=0;
+  scene.add(particles);
+  const obj=new T.Object3D(), tint=new T.Color();
+  function burst(o,colors,n=9,power=1,height=.58){
+    for(let i=0;i<n;i++){
+      const a=Math.random()*6.283,v=(1+Math.random()*4.6)*power;
+      const life=.22+Math.random()*.32;
+      bits.push({x:o.x,y:height,z:o.z,vx:Math.cos(a)*v,vz:Math.sin(a)*v,
+        vy:(1.8+Math.random()*4)*power,life,ttl:life,color:colors[i%colors.length],r:power*(.051+.143*Math.random())});
+      if(bits.length>240) bits.shift();
+    }
+  }
+  function tick(dt){
+    let j=0;
+    for(let i=bits.length-1;i>=0;i--){
+      const b=bits[i]; b.life-=dt;
+      if(b.life<=0){bits.splice(i,1);continue;}
+      b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;b.vy-=15*dt;
+      if(b.y<0){b.y=0;b.vy*=-.42;}
+      obj.position.set(b.x,b.y,b.z);
+      obj.scale.setScalar(b.r*Math.min(1,b.life*5));
+      obj.updateMatrix();
+      particles.setMatrixAt(j,obj.matrix);
+      particles.setColorAt(j++,tint.setHex(b.color));
+    }
+    particles.count=j;
+    particles.instanceMatrix.needsUpdate=true;
+    if(particles.instanceColor) particles.instanceColor.needsUpdate=true;
+  }
+  function reset(){bits.length=0;particles.count=0;}
   const ray=new T.Raycaster(), plane=new T.Plane(new T.Vector3(0,1,0),-.65);
   function aim(x,y){
     ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
@@ -134,5 +215,5 @@ const Art = (() => {
     if(menu){intro.animate(t);renderer.render(intro.scene,intro.cam);}
     else renderer.render(scene,camera);
   }
-  return {model,aim,draw};
+  return {model,aim,draw,pose,burst,tick,project,reset};
 })();
