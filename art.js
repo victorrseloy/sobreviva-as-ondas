@@ -213,7 +213,37 @@ const Art = (() => {
       if(bits.length>240) bits.shift();
     }
   }
+  const rings=[];
+  const ringShape=new T.RingGeometry(.914,1,36);
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  function ripple(o,color,size=1.5,duration=.29){
+    let ring=rings.find(r=>!r.visible);
+    if(!ring){
+      ring=new T.Mesh(ringShape,new T.MeshBasicMaterial({transparent:true,depthWrite:false}));
+      ring.rotation.x=-Math.PI/2;
+      scene.add(ring);
+      rings.push(ring);
+    }
+    ring.visible=true;
+    ring.position.set(o.x,.056,o.z);
+    ring.material.color.setHex(color);
+    ring.userData={size,duration,t:0};
+  }
+  function shake(intensity){
+    if(reduceMotion.matches) return;
+    const offsets=[[0,0],[1,.62],[-.85,.1],[.53,-.42],[-.26,.33],[0,0]];
+    const frames=offsets.map(([x,y])=>({transform:'translate('+x*intensity+'px,'+y*intensity+'px)'}));
+    for(const canvas of [backdrop,renderer.domElement]) canvas.animate(frames,{duration:177});
+  }
   function tick(dt){
+    for(const r of rings){
+      if(!r.visible) continue;
+      const data=r.userData;
+      data.t=Math.min(1,data.t+dt/data.duration);
+      r.visible=data.t<1;
+      r.material.opacity=.86*(1-data.t*data.t);
+      r.scale.setScalar(data.size*(1-.82*(1-data.t)**2));
+    }
     let j=0;
     for(let i=bits.length-1;i>=0;i--){
       const b=bits[i]; b.life-=dt;
@@ -230,20 +260,23 @@ const Art = (() => {
     particles.instanceMatrix.needsUpdate=true;
     if(particles.instanceColor) particles.instanceColor.needsUpdate=true;
   }
-  function reset(){bits.length=0;particles.count=0;}
+  function reset(){
+    bits.length=0;particles.count=0;
+    for(const r of rings) r.visible=false;
+  }
   const ray=new T.Raycaster(), plane=new T.Plane(new T.Vector3(0,1,0),-.65);
   function aim(x,y){
     ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
     return ray.ray.intersectPlane(plane,new T.Vector3());
   }
-  function freezeBackground(menu,t){
-    const key=menu?'intro':'arena';
+  function freezeBackground(menu,t,duo){
+    const key=menu?(duo?'duo':'intro'):'arena';
     if(cached===key) return;
     cached=key;
     renderer.setPixelRatio(resolution);
     scenery.visible=true;
     if(menu){
-      intro.animate(t);
+      intro.animate(t,duo,true);
       renderer.render(intro.scene,intro.cam);
     }else{
       const moving=scene.children.filter(g=>g!==scenery&&g.visible);
@@ -260,14 +293,14 @@ const Art = (() => {
     renderer.clear();
     scenery.visible=false;
   }
-  function draw(menu,t){
+  function draw(menu,t,duo){
     Island.clock.value=t;
     if(software){
-      freezeBackground(menu,t);
+      freezeBackground(menu,t,duo);
       if(menu) return;
     }
-    if(menu){intro.animate(t);renderer.render(intro.scene,intro.cam);}
+    if(menu){intro.animate(t,duo);renderer.render(intro.scene,intro.cam);}
     else renderer.render(scene,camera);
   }
-  return {model,aim,draw,pose,burst,tick,project,reset};
+  return {model,aim,draw,pose,burst,ripple,shake,tick,project,reset};
 })();

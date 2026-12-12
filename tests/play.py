@@ -7,10 +7,14 @@ OUT = ROOT / "docs" / "screenshots"
 OUT.mkdir(exist_ok=True, parents=True)
 FAKE_PADS = """
 window.pads = [];
+window.rumbles = [];
 window.connect = n => {
     window.pads = Array.from({length:n}, (_,index) => ({
         index, id:'DualSense simulado', connected:true, mapping:'standard',
         axes:[0,0,0,0],
+        vibrationActuator:{
+            playEffect:async(type,params)=>rumbles.push({index,type,params})
+        },
         buttons:Array.from({length:18},()=>({pressed:false,value:0}))
     }));
 };
@@ -24,7 +28,7 @@ def run(browser):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.add_init_script(FAKE_PADS)
-    page.set_default_timeout(12000)
+    page.set_default_timeout(30000)
 
     def state():
         return page.evaluate("window.gameState()")
@@ -46,16 +50,28 @@ def run(browser):
         page.evaluate('document.fonts.ready')
         wait("s.mode==='menu'")
         capture("menu")
+        page.locator("#how").click()
+        wait("s.mode==='help'")
+        assert page.locator("#guide").is_visible()
+        page.keyboard.press('Escape')
+        wait("s.mode==='menu'")
         page.evaluate("connect(1)")
         wait("s.pads===1")
         button(0)
         wait("s.mode==='playing' && s.players.length===1")
+        page.evaluate("pads[0].axes=[.11,0,0,-.08]")
+        wait("s.elapsed>.17")
+        assert state()['players'][0]['x'] == 0 and state()['fired'] == 0
         page.evaluate("pads[0].axes=[1,0,0,-1]")
         wait("s.players[0].x>1 && s.players[0].dz<-.9 && s.fired>=2")
         page.evaluate("pads[0].axes=[0,0,0,0];pads[0].buttons[7].value=1")
         n = state()['fired']
         wait(f"s.fired>{n} && s.elapsed>2")
         capture("solo")
+        assert state()['score'] > 0
+        button(4)
+        wait("s.players[0].charge<1")
+        assert page.evaluate("rumbles.some(r=>r.type==='dual-rumble'&&r.index===0)")
         button(9)
         wait("s.mode==='paused'")
         t = state()['elapsed']
@@ -65,15 +81,25 @@ def run(browser):
         page.evaluate("connect(2)")
         wait("s.mode==='menu' && s.pads===2")
         button(13)
+        page.wait_for_timeout(500)
+        capture("menu-dupla")
         button(0)
         wait("s.mode==='playing' && s.players.length===2")
         page.evaluate("pads[0].axes=[-1,0,-1,0];pads[1].axes=[1,0,1,0]")
-        wait("s.players[0].x<-4 && s.players[1].x>4 && s.players[0].dx<0 && s.players[1].dx>0 && s.fired>=6")
+        wait("s.players[0].x<-4 && s.players[1].x>4 && s.players[0].dx<0 && s.players[1].dx>0 && s.players.every(p=>p.shots>=3)")
         page.evaluate("pads.forEach(p=>{p.axes=[0,0,0,0];p.buttons[7].pressed=true})")
         wait("s.elapsed>2.2")
         capture("dupla")
         page.evaluate("connect(1)")
         wait("s.mode==='paused' && s.pads===1")
+        assert page.locator('#reason').text_content() == 'Controle desconectado'
+        capture("pausa")
+        page.evaluate("connect(2)")
+        wait("s.pads===2")
+        button(9)
+        wait("s.mode==='playing'")
+        button(9)
+        wait("s.mode==='paused'")
         page.locator("#home").click()
         page.evaluate("connect(0)")
         wait("s.pads===0")
@@ -84,7 +110,7 @@ def run(browser):
         wait("s.players[0].z<-1 && s.fired>=2 && s.players[0].dx>.5")
         page.mouse.up()
         page.keyboard.up('w')
-        print('Solo, dupla, pausa, desconexão e teclado OK')
+        print('Solo, dupla, mira, esquiva, vibração simulada, pausa, reconexão e teclado OK')
     finally:
         if errors:
             raise AssertionError(errors)

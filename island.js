@@ -204,11 +204,14 @@ const Island = (() => {
     const hero=group(scene);
     hero.add(beach(true));
     const duck=Toys.duck(0,true);
-    hero.add(duck);
-    duck.rotation.y=-.26;
+    const first=group(hero),second=group(hero);
+    first.add(duck);
     duck.position.set(0,.01,0);
-    shade(hero,.38,-.16,2.36,1.51);
-    shade(hero,0,0,1.48,1);
+    shade(first,.38,-.16,2.36,1.51);
+    shade(first,0,0,1.48,1);
+    let partner;
+    shade(second,0,0,1.7,1.23);
+    shade(second,.31,-.13,2.02,1.34);
     const crab=Toys.crab('normal',true);
     hero.add(crab);
     crab.position.set(2.1,.024,2.92);
@@ -268,7 +271,26 @@ const Island = (() => {
       hero.position.x=cam.right*Math.max(.39,.45-(aspect-1.24)*.22);
       cam.updateProjectionMatrix();
     }
-    function animate(t){
+    let mix=0,last=0;
+    function animate(t,duo,snap=false){
+      if(duo&&!partner){
+        partner=Toys.duck(1,true);
+        partner.scale.x=-1;
+        second.add(partner);
+      }
+      const dt=Math.max(0,Math.min(.08,t-last));
+      last=t;
+      mix=snap?Number(duo):Math.max(0,Math.min(1,mix+(duo?1:-1)*dt*4.4));
+      const u=mix*mix*(3-2*mix);
+      first.position.set(-1.04*u,0,-.22*u);
+      first.scale.setScalar(1-.237*u);
+      second.visible=u>0;
+      if(u>0){
+        second.position.set(1.46,.52*Math.sin(mix*Math.PI),-.578);
+        second.scale.setScalar(.81*u);
+        partner.rotation.y=.27+Math.sin(t*1.6)*.07;
+        partner.scale.y=1+.016*Math.cos(t*2.7);
+      }
       duck.scale.set(1.045,1.045+Math.sin(2.4*t)*.016,1.045);
       duck.rotation.y=-.364+Math.sin(t*1.5)*.048;
       crab.scale.set(.55,.53+Math.cos(t*4)*.03,.55);

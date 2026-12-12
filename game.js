@@ -13,7 +13,7 @@
   try { best=Number(localStorage.getItem('ondas-recorde'))||0; }catch{}
   const keys=new Set(), mouse={x:0,y:0,held:false};
   let pads=[], held=new Set(), buttons=[], selected=0;
-  let previousBest=best;
+  let previousBest=best,selectionTime=0;
   function assignment(){
     if(count===1) return pads.length?'J1 · Controle 1 ou teclado e mouse':'J1 · Teclado e mouse';
     if(pads.length===2) return 'J1 · Controle 1     /     J2 · Controle 2';
@@ -22,7 +22,7 @@
   }
   function select(index){
     const next=(index+buttons.length)%buttons.length;
-    if(next!==selected) Sound.play('tick');
+    if(next!==selected){Sound.play('tick');selectionTime=performance.now();}
     selected=next;
     buttons.forEach((b,i)=>b.classList.toggle('selected',i===selected));
   }
@@ -252,6 +252,7 @@
       Sound.vibrate(pad,60,.13,.43);
       Sound.play('dash');
       Art.burst(p,foam,14,1.1,.19);
+      Art.ripple(p,0x33e7ff,1.72,.24);
     }
     p.wantDash=false;
     let vx=x*6.9/Math.max(1,l),vz=z*6.9/Math.max(1,l);
@@ -326,6 +327,7 @@
     e.max=e.hp;
     enemies.push(e);
     Art.burst(e,foam,11,1,.1);
+    Art.ripple(e,0xeaffff,1.49,.42);
     left--;
   }
   function discard(list,i){
@@ -342,6 +344,8 @@
     Sound.vibrate(controller(p.id),220,.82,.59);
     Sound.play(p.hp?'damage':'down');
     Hud.flash();
+    Art.shake(4);
+    Art.ripple(p,0xff3d46,2.1,.28);
     Art.burst(p,[0xff3652,0xffffff,0xff9f28],20,1.1);
     source.kx=-source.dx*9;
     source.kz=-source.dz*9;
@@ -379,6 +383,7 @@
         Hud.popup(p,p.power==='rapid'?'Tiro rápido!':'Tiro triplo!','#b0ffff');
       }
       Art.burst(p,foam,21,1.3);
+      Art.ripple(p,0x00eeac,1.96,.28);
       Sound.vibrate(controller(p.id),116,.27,.54);
       Sound.play('power');
       discard(items,i);
@@ -396,8 +401,11 @@
       clear(bubbles);
       Sound.play('clear');
       Art.burst(e,sparks,95,2.1,1.2);
+      Art.shake(6);
+      Art.ripple(e,0xff9346,5.63,.66);
     }
     Art.burst(e,[0xff4626,0xffae15,0xffffff,0x98f6ff],17);
+    Art.ripple(e,0xfffffb,e.size*1.17,.23);
     discard(enemies,i);
   }
   function updateShots(dt){
@@ -503,6 +511,7 @@
           p.hp=60;p.inv=2;p.revive=0;
           Sound.play('revive');
           Art.burst(p,foam,28,1.4);
+          Art.ripple(p,0x2cffb0,3.1,.47);
           Hud.popup(p,'De volta!','#60ffad');
         }
       }
@@ -525,7 +534,7 @@
       Hud.update(players,wave,score,killed,total,combo,dt);
       Art.tick(dt);
     }
-    Art.draw(menu,menu?performance.now()*.001:elapsed);
+    Art.draw(menu,menu?performance.now()*.001:elapsed,menu&&selected===1&&performance.now()-selectionTime>120);
   }
   window.gameState=()=>({mode,count,wave,score,best,fired,elapsed,pads:pads.length,enemies:enemies.length,
     items:items.map(({bonus,x,z})=>({bonus,x,z})),

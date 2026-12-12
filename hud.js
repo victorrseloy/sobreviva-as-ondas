@@ -26,7 +26,7 @@ const Hud=(()=>{
     el.style.color=color;
     write(el,text);
     $('markers').appendChild(el);
-    popups.push({el,x:o.x,z:o.z,life:.84});
+    popups.push({el,x:o.x,z:o.z,life:.84,base:o.id===undefined?1.12:3.72});
   }
   function place(el,pos,height,scale=1){
     const v=Art.project(pos,height);
@@ -59,7 +59,7 @@ const Hud=(()=>{
       v.life-=dt;
       if(v.life<=0){v.el.remove();popups.splice(i,1);continue;}
       v.el.style.opacity=Math.min(1,v.life*3);
-      place(v.el,v,1.25+3*(.84-v.life),1+Math.max(0,v.life-.65));
+      place(v.el,v,v.base+2.55*(.84-v.life),1+Math.max(0,v.life-.65));
     }
   }
   function reset(){
