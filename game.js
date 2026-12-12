@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
   const dist = (a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-  const players = [], enemies = [], shots = [];
+  const players = [], enemies = [], shots = [], bubbles = [];
   let mode='menu', count=1, score=0, wave=0, best=0, elapsed=0, fired=0;
   let left=0,total=0,killed=0,spawnTime=0,nextWave=0,waveAge=0;
   let chain=0,combo=1,comboTime=0;
@@ -55,7 +55,7 @@
     list.length=0;
   }
   function reset(){
-    clear(players); clear(enemies); clear(shots);
+    clear(players); clear(enemies); clear(shots); clear(bubbles);
     Hud.reset(); Art.reset();
     combo=1; chain=comboTime=0;
   }
@@ -77,7 +77,10 @@
     killed=waveAge=nextWave=0;
     spawnTime=.34;
     Sound.play('wave');
-    Hud.notice('Onda '+wave,1.35);
+    if(wave%5===0){
+      left=total=Math.round(total*.58);
+      Hud.notice('Onda '+wave+' · Rei Siri',1.8);
+    }else Hud.notice('Onda '+wave,1.35);
   }
   function pause(){
     if(mode==='playing'){screen('paused');Sound.play('pause');}
@@ -281,17 +284,36 @@
     }
   }
 
+  function enemyType(){
+    const n=total-left;
+    if(wave%5===0&&n===0) return 'king';
+    if((wave>=4&&n%7===1)||(wave===3&&(n===0||n===10))) return 'spitter';
+    if(wave>=3&&n%6===2) return 'tank';
+    if(wave>=2&&n%4===0) return 'swift';
+    return 'normal';
+  }
   function spawn(){
     let x,z;
-    for(let i=0;i<8;i++){
+    for(let i=0;i<25;i++){
       const angle=Math.random()*Math.PI*2;
       const k=Math.min(16.55/Math.abs(Math.cos(angle)),10.35/Math.abs(Math.sin(angle)));
       x=k*Math.cos(angle);z=k*Math.sin(angle);
+      if(Math.abs(x)>13.75&&Math.abs(z)>7.8) continue;
       if(players.every(p=>!p.hp||dist({x,z},p)>6)&&enemies.every(e=>dist({x,z},e)>2)) break;
     }
-    const e={x,z,dx:0,dz:1,age:0,seed:Math.random()*6,
-      hp:2+Math.floor(wave/4),hit:0,kx:0,kz:0,size:1,
-      speed:2.08+Math.min(wave*.24,3)+Math.random()*.85,view:Art.model('crab')};
+    const type=enemyType();
+    const growth=Math.floor(wave/6);
+    const pace=Math.min(wave*.196,2.65);
+    const e={x,z,dx:0,dz:1,age:0,seed:Math.random()*6,type,attack:1.75,
+      hp:2+growth,hit:0,kx:0,kz:0,size:1,value:100,
+      speed:2.08+pace+Math.random()*.85,view:Art.model('crab',type)};
+    if(type==='swift') Object.assign(e,{size:.78,hp:1+growth,speed:4.54+pace,value:150});
+    if(type==='tank') Object.assign(e,{size:1.44,hp:6+growth*2,speed:1.34+.63*pace,value:300});
+    if(type==='spitter') Object.assign(e,{size:1.04,hp:3+growth,speed:2.3+pace,value:200});
+    if(type==='king'){
+      Object.assign(e,{size:2.26,hp:Math.round((25+wave*1.72)*(count===1?1:1.65)),speed:1.27+.74*pace,value:1500});
+    }
+    e.max=e.hp;
     enemies.push(e);
     Art.burst(e,foam,11,1,.1);
     left--;
@@ -317,8 +339,13 @@
     chain++;comboTime=2.15;
     combo=Math.min(4,1+Math.floor(chain/4));
     Sound.play('pop',combo);
-    score+=100*combo;
-    Hud.popup(e,'+'+100*combo);
+    score+=e.value*combo;
+    Hud.popup(e,'+'+e.value*combo);
+    if(e.type==='king'){
+      clear(bubbles);
+      Sound.play('clear');
+      Art.burst(e,sparks,95,2.1,1.2);
+    }
     Art.burst(e,[0xff4626,0xffae15,0xffffff,0x98f6ff],17);
     discard(enemies,i);
   }
@@ -326,15 +353,46 @@
     for(let i=shots.length-1;i>=0;i--){
       const s=shots[i];
       s.x+=dt*s.dx*25;s.z+=dt*s.dz*25;
-      const j=enemies.findIndex(e=>dist(s,e)<.18+.605*e.size);
+      const j=enemies.findIndex(e=>{
+        const offsetX=s.x-e.x,offsetZ=s.z-e.z;
+        const back=clamp(offsetX*s.dx+offsetZ*s.dz,0,s.started?25*dt:.86+25*dt);
+        return Math.hypot(offsetX-back*s.dx,offsetZ-back*s.dz)<.18+.605*e.size;
+      });
+      s.started=true;
       if(j>=0){
         const e=enemies[j];
         e.hit=.12;
-        e.kx=s.dx*2.81;e.kz=s.dz*2.81;
+        const push=2.81/(e.size*e.size);
+        e.kx=s.dx*push;e.kz=s.dz*push;
         if(--e.hp<=0) defeat(e,j);
         else {Art.burst(e,sparks,6,.86);Sound.play('hit');}
         discard(shots,i);
       }else if(Math.abs(s.x)>19||Math.abs(s.z)>13) discard(shots,i);
+    }
+  }
+  function spit(e){
+    const king=e.type==='king';
+    const n=king?12:1, a=Math.atan2(e.dz,e.dx);
+    for(let i=0;i<n;i++){
+      const angle=a+i*2*Math.PI/n;
+      const dx=Math.cos(angle),dz=Math.sin(angle);
+      bubbles.push({x:e.x+dx*.61*e.size,z:e.z+dz*.61*e.size,dx,dz,
+        speed:king?5.4:6.7,view:Art.model('bubble')});
+    }
+    Sound.play('danger');
+    Art.burst(e,[0xff6291,0x972e9f],8,.95);
+    e.attack=king?2.16:2.66;
+  }
+  function updateBubbles(dt){
+    for(let i=bubbles.length-1;i>=0;i--){
+      const b=bubbles[i];
+      b.x+=b.dx*b.speed*dt;b.z+=b.dz*b.speed*dt;
+      const p=players.find(p=>p.hp&&dist(b,p)<.702);
+      if(p){
+        damage(p,b);
+        Art.burst(b,[0xff326e,0xffe6f4],8,.86);
+        discard(bubbles,i);
+      }else if(Math.abs(b.x)>17||Math.abs(b.z)>11) discard(bubbles,i);
     }
   }
   function updateEnemies(dt){
@@ -344,8 +402,15 @@
       e.age+=dt;e.hit=Math.max(0,e.hit-dt);
       const r=Math.max(.001,dist(p,e));
       e.dx=(p.x-e.x)/r;e.dz=(p.z-e.z)/r;
-      const speed=e.age>.26?e.speed:0;
-      e.x+=(e.dx*speed+e.kx)*dt;e.z+=(e.dz*speed+e.kz)*dt;
+      let speed=e.age>.26?e.speed:0;
+      const strafe=e.type==='swift'?1.68*Math.sin(e.age*6.6+e.seed):0;
+      if(e.type==='spitter'||e.type==='king'){
+        e.attack-=dt;
+        if(e.attack<=0) spit(e);
+        if(e.attack<.62||(e.type==='spitter'&&r<7.8)) speed=0;
+      }
+      e.x+=(e.dx*speed+e.kx-e.dz*strafe)*dt;
+      e.z+=(e.dz*speed+e.kz+e.dx*strafe)*dt;
       e.kx*=Math.exp(-dt*8);e.kz*=Math.exp(-dt*8);
       // Separa as carapaças para preservar a leitura de grupos.
       for(let j=0;j<i;j++){
@@ -363,13 +428,14 @@
   function update(dt){
     elapsed+=dt;waveAge+=dt;
     if((comboTime-=dt)<=0){combo=1;chain=0;}
-    if(left>0&&(spawnTime-=dt)<=0){
+    if(left>0&&enemies.length<30&&(spawnTime-=dt)<=0){
       const n=Math.min(left,(killed===0&&!enemies.length?4:2)+(count-1));
       for(let i=0;i<n;i++) spawn();
-      spawnTime=Math.max(.36,1.23-.077*wave);
+      spawnTime=Math.max(.46,1.23-.067*wave)+(wave%5===0?.34:0);
     }
     if(left===0&&enemies.length===0){
       if(!nextWave){
+        clear(bubbles);
         nextWave=elapsed+2.35;
         Sound.play('clear');
         Hud.notice('Onda completa!',1.7);
@@ -390,6 +456,7 @@
         }
       }
     }
+    updateBubbles(dt);
     updateShots(dt);
     updateEnemies(dt);
     if(players.every(p=>p.hp<=0)){
@@ -402,13 +469,15 @@
   function render(dt){
     const menu=mode==='menu'||mode==='help';
     if(!menu){
-      for(const list of [players,enemies,shots]) for(const o of list) Art.pose(o,elapsed);
+      for(const list of [players,enemies,shots,bubbles]) for(const o of list) Art.pose(o,elapsed);
       Hud.update(players,wave,score,killed,total,combo,dt);
       Art.tick(dt);
     }
     Art.draw(menu,menu?performance.now()*.001:elapsed);
   }
   window.gameState=()=>({mode,count,wave,score,best,fired,elapsed,pads:pads.length,enemies:enemies.length,
+    remaining:left+enemies.length,bubbles:bubbles.length,
+    targets:enemies.map(({x,z,hp,type})=>({x,z,hp,type})),
     players:players.map(({x,z,hp,dx,dz,shots,charge,revive})=>({x,z,hp,dx,dz,shots,charge,revive}))});
   let last=performance.now();
   function frame(now){

@@ -86,7 +86,6 @@ def run(browser):
         page.keyboard.up('w')
         print('Solo, dupla, pausa, desconexão e teclado OK')
     finally:
-        print(state())
         if errors:
             raise AssertionError(errors)
         page.close()

@@ -79,6 +79,13 @@ const Art = (() => {
     target.set(o.x,height,o.z).project(camera);
     return {x:(1+target.x)*innerWidth/2,y:(1-target.y)*innerHeight/2};
   }
+  const bar=new T.PlaneGeometry(1,1);
+  function rect(parent,col,w,h,x,y,z){
+    const plane=new T.Mesh(bar,plain(col));
+    parent.add(plane);
+    plane.position.set(x,y,z);plane.scale.set(w,h,1);
+    return plane;
+  }
   function model(kind,id){
     const g=Toys.group(scene);
     const body=Toys.group(g);
@@ -102,6 +109,28 @@ const Art = (() => {
       const m=Toys.crab(id);m.scale.setScalar(.494);
       body.add(m);
       Island.shade(g,.09,0,1.05,.68);
+      if(id==='king'||id==='spitter'){
+        const alert=new T.Mesh(band,plain(0xfd1564));
+        alert.rotation.x=-Math.PI/2;
+        alert.position.y=.065;
+        g.add(alert);
+        data.alert=alert;
+      }
+      if(id==='king'||id==='tank'){
+        const life=Toys.group(g);
+        rect(life,0x251739,1.73,.168,0,0,0);
+        const health=rect(life,0xff2856,1.61,.088,0,0,.01);
+        data.life=life;data.health=health;
+      }
+    }else if(kind==='bubble'){
+      const shell=new T.Mesh(orb,plain(0x630265));
+      shell.scale.setScalar(.335);body.add(shell);
+      const mid=new T.Mesh(orb,plain(0xff2762));
+      mid.scale.setScalar(.27);mid.position.y=.145;body.add(mid);
+      const dot=new T.Mesh(orb,plain(0xfffccc));
+      dot.scale.setScalar(.127);dot.position.set(-.054,.311,.045);body.add(dot);
+      body.position.y=.55;
+      Island.shade(g,0,0,.38,.38);
     }else{
       const m=new T.Mesh(orb,plain(id===0?0xff6415:0x096bff));
       body.add(m);
@@ -133,13 +162,27 @@ const Art = (() => {
       disc.material=plain(o.hp?(o.id===0?0xffc516:0x00efff):0xff244d);
       disc.scale.setScalar(o.hp?1:2.5+.09*Math.sin(t*7));
     }else if(o.hp!==undefined){
+      // Passos laterais deixam as pinças visíveis em todas as direções.
+      g.rotation.y=o.dx*.83;
       const phase=t*11+o.seed;
       const jump=Math.abs(Math.sin(phase));
       g.scale.setScalar(o.size*Math.min(1,.05+o.age*5));
-      body.position.y=jump*.09;
+      body.position.y=.065+jump*.09;
+      body.rotation.x=-.26;
       body.scale.y=1+.09*jump-o.hit*.95;
       body.rotation.z=.095*Math.cos(phase);
       body.children[0].material=o.hit>.035?plain(0xfff5dc):material;
+      const {alert,life,health}=g.userData;
+      if(alert){
+        alert.visible=o.attack<.62;
+        alert.scale.setScalar(1.37+.22*Math.sin(28*o.attack));
+      }
+      if(life){
+        life.quaternion.copy(g.quaternion).invert().multiply(camera.quaternion);
+        life.position.set(0,1.17,-1.008).applyQuaternion(g.quaternion.clone().invert());
+        health.scale.x=1.61*o.hp/o.max;
+        health.position.x=(health.scale.x-1.61)/2;
+      }
     }
   }
 

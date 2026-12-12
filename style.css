@@ -116,3 +116,5 @@ thead th{text-align:center;color:#ffdf62}
 #assignment{font-size:.87em;color:#96edff}
 [data-mode="over"] #assignment,[data-mode="paused"] #endbest{display:none}
 #p2{left:22%}
+
+body:not([data-mode="playing"]) #hud{visibility:hidden}

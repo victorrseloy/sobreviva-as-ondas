@@ -224,9 +224,9 @@ const Toys = (() => {
   }
 
   function crab(p,type){
-    const shell=type==='swift'?0xd844ee:type==='tank'?0x5842b9:0xff3921;
-    const light=type==='swift'?0xff8de4:type==='tank'?0x9186ff:0xff7034;
-    const deep=type==='swift'?0x972280:type==='tank'?0x3e276c:0xc41c2b;
+    const shell=type==='swift'?0xe528b9:type==='tank'?0x5842b9:type==='spitter'?0x03ac76:type==='king'?0xe50a37:0xff3921;
+    const light=type==='swift'?0xff8de4:type==='tank'?0x9186ff:type==='spitter'?0x99ec26:0xff7034;
+    const deep=type==='swift'?0x972280:type==='tank'?0x3e276c:type==='spitter'?0x006548:0xc41c2b;
     ball(p,deep,0,.59,0,1.045,.526,.895);
     ball(p,shell,0,.76,0,1.08,.58,.9);
     ball(p,light,0,.64,.65,.72,.34,.235);
@@ -255,6 +255,25 @@ const Toys = (() => {
         rod(p,white,[s*.76,1.04,-.29],[s*1.19,1.8,-.4],.215,.026);
         ball(p,light,s*.59,1.111,-.352,.3);
       }
+    }
+    if(type==='king'){
+      const crown=group(p,0,1.28,-.234);
+      cylinder(crown,0xffbb14,0,.18,0,.689,.47,.787,12);
+      cylinder(crown,0xffdf2c,0,.03,0,.788,.142,.791,12);
+      for(let i=0;i<8;i++){
+        const a=i/4*PI,x=Math.sin(a)*.681,z=Math.cos(a)*.681;
+        rod(crown,0xffd200,[x,.36,z],[1.29*x,.966,z*1.29],.236,.03,6);
+        ball(crown,0xfffa21,x*1.29,.966,z*1.29,.102);
+        ball(crown,i%2?0xef1563:0x00cefe,x*1.126,.238,z*1.126,.122);
+      }
+    }
+    if(type==='spitter'){
+      for(const s of [-1,1]) ball(p,0xc0fc3a,.42*s,1.17,-.46,.32,.32,.42);
+      ball(p,0x632067,0,.739,.94,.339,.339,.271);
+      ring(p,0xff50c3,0,.739,1.072,.259,.073);
+    }
+    if(type==='swift') for(const s of [-1,1]){
+      rod(p,0xff7be3,[s*.68,.861,-.352],[s*1.28,1.48,-1.13],.216,.025);
     }
     if(type==='tank') rod(p,white,[0,1.21,-.24],[0,2.01,-.25],.255,.02);
   }
